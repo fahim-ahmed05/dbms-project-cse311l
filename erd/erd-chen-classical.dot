@@ -1,0 +1,140 @@
+/* Classical textbook (Chen) ER diagram - CSE311.6L Group 6
+   Rectangles = entity sets, diamonds = relationship sets,
+   ovals = attributes (key attributes underlined), 1/N = cardinality.
+   All relationships are drawn uniformly, as in a standard textbook figure.
+   A DOUBLE line between an entity and a diamond means TOTAL participation.
+   Note (caption): the four relationships reaching the analytics/log entities
+   are logical links only - pos_analytics_logs_db has no cross-database FKs. */
+
+graph ER {
+  graph [rankdir=TB, fontname="Segoe UI", fontsize=11,
+         nodesep=0.55, ranksep=0.85, splines=true, overlap=false];
+  node  [fontname="Segoe UI", fontsize=10];
+  edge  [fontname="Segoe UI", fontsize=9, color="#444444", arrowhead=none];
+
+  /* ---------------- entity sets ---------------- */
+  USERS             [shape=box, label="USERS",             style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.5, height=0.5];
+  CATEGORIES        [shape=box, label="CATEGORIES",        style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.5, height=0.5];
+  SUPPLIERS         [shape=box, label="SUPPLIERS",         style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.5, height=0.5];
+  PRODUCTS          [shape=box, label="PRODUCTS",          style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.5, height=0.5];
+  KIOSK_SESSIONS    [shape=box, label="KIOSK_SESSIONS",    style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.8, height=0.5];
+  KIOSK_ORDERS      [shape=box, label="KIOSK_ORDERS",      style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.8, height=0.5];
+  KIOSK_ORDER_ITEMS [shape=box, label="KIOSK_ORDER_ITEMS", style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=2.0, height=0.5];
+  TRANSACTIONS      [shape=box, label="TRANSACTIONS",      style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.7, height=0.5];
+  TRANSACTION_ITEMS [shape=box, label="TRANSACTION_ITEMS", style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=2.0, height=0.5];
+  STOCK_AUDIT_LOGS  [shape=box, label="STOCK_AUDIT_LOGS",  style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=2.0, height=0.5];
+  USER_LOGIN_LOGS   [shape=box, label="USER_LOGIN_LOGS",   style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=1.9, height=0.5];
+  DAILY_SALES_ARCH  [shape=box, label="DAILY_SALES_ARCHIVAL", style="filled,rounded", fillcolor="#DCEBFA", penwidth=2, width=2.2, height=0.5];
+
+  /* ---------------- relationship sets ---------------- */
+  R_CLASSIFIES  [shape=diamond, label="CLASSIFIES",  style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_SUPPLIES    [shape=diamond, label="SUPPLIES",    style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_HANDLES     [shape=diamond, label="HANDLES",     style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_CONFIRMS    [shape=diamond, label="CONFIRMS",    style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_PLACES      [shape=diamond, label="PLACES",      style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_CONTAINS_K  [shape=diamond, label="CONTAINS",    style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_SELECTED    [shape=diamond, label="SELECTED IN", style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_CONVERTED   [shape=diamond, label="CONVERTED\nINTO", style=filled, fillcolor="#FFD966", penwidth=1.5];
+  R_CONTAINS_T  [shape=diamond, label="CONTAINS",    style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_SOLD_AS     [shape=diamond, label="SOLD AS",     style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_LOG_STOCK   [shape=diamond, label="RECORDS",     style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_LOG_SALE    [shape=diamond, label="SNAPSHOT",    style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_LOGIN       [shape=diamond, label="LOGS IN",     style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+  R_ARCHIVE     [shape=diamond, label="ROLLED UP",   style=filled, fillcolor="#FFF2CC", penwidth=1.5];
+
+  /* ---------------- attributes (keys underlined) ---------------- */
+  A_U_ID       [shape=ellipse, label=<<U>id</U>>];
+  A_U_USER     [shape=ellipse, label="username"];
+  A_U_ROLE     [shape=ellipse, label="role"];
+  A_C_ID       [shape=ellipse, label=<<U>id</U>>];
+  A_C_NAME     [shape=ellipse, label="name"];
+  A_S_ID       [shape=ellipse, label=<<U>id</U>>];
+  A_S_COMPANY  [shape=ellipse, label="company_name"];
+  A_P_ID       [shape=ellipse, label=<<U>id</U>>];
+  A_P_SKU      [shape=ellipse, label="sku"];
+  A_P_PRICE    [shape=ellipse, label="price"];
+  A_P_STOCK    [shape=ellipse, label="stock_qty"];
+  A_P_CAT      [shape=ellipse, label="category_id (FK)"];
+  A_P_SUP      [shape=ellipse, label="supplier_id (FK)"];
+  A_KS_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_KS_TOKEN   [shape=ellipse, label="session_token"];
+  A_KS_CODE    [shape=ellipse, label="kiosk_code"];
+  A_KO_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_KO_NO      [shape=ellipse, label="order_no"];
+  A_KO_STATUS  [shape=ellipse, label="status"];
+  A_KO_SESS    [shape=ellipse, label="session_id (FK)"];
+  A_KI_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_KI_QTY     [shape=ellipse, label="quantity"];
+  A_KI_ORDER   [shape=ellipse, label="order_id (FK)"];
+  A_KI_PROD    [shape=ellipse, label="product_id (FK)"];
+  A_T_ID       [shape=ellipse, label=<<U>id</U>>];
+  A_T_NO       [shape=ellipse, label="trans_no"];
+  A_T_TOTAL    [shape=ellipse, label="total_amount"];
+  A_T_CASH     [shape=ellipse, label="cashier_id (FK)"];
+  A_T_KO       [shape=ellipse, label="kiosk_order_id (FK)"];
+  A_TI_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_TI_QTY     [shape=ellipse, label="quantity"];
+  A_TI_PRICE   [shape=ellipse, label="unit_price"];
+  A_TI_TRANS   [shape=ellipse, label="transaction_id (FK)"];
+  A_TI_PROD    [shape=ellipse, label="product_id (FK)"];
+  A_SL_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_SL_PROD    [shape=ellipse, label="product_id"];
+  A_SL_TYPE    [shape=ellipse, label="change_type"];
+  A_LL_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_LL_USER    [shape=ellipse, label="user_id"];
+  A_LL_TYPE    [shape=ellipse, label="event_type"];
+  A_DA_ID      [shape=ellipse, label=<<U>id</U>>];
+  A_DA_DATE    [shape=ellipse, label="sales_date"];
+
+  /* ---------------- relationships with cardinality ---------------- */
+  CATEGORIES        -- R_CLASSIFIES  [label="1"];
+  R_CLASSIFIES      -- PRODUCTS      [label="N"];
+  SUPPLIERS         -- R_SUPPLIES    [label="1"];
+  R_SUPPLIES        -- PRODUCTS      [label="N"];
+  USERS             -- R_HANDLES     [label="1"];
+  R_HANDLES         -- TRANSACTIONS  [label="N"];
+  USERS             -- R_CONFIRMS    [label="1"];
+  R_CONFIRMS        -- KIOSK_ORDERS  [label="N"];
+  KIOSK_SESSIONS    -- R_PLACES      [label="1"];
+  R_PLACES          -- KIOSK_ORDERS  [label="N"];
+  KIOSK_ORDERS      -- R_CONTAINS_K  [label="1"];
+  R_CONTAINS_K      -- KIOSK_ORDER_ITEMS [label="N"];
+  PRODUCTS          -- R_SELECTED    [label="1"];
+  R_SELECTED        -- KIOSK_ORDER_ITEMS [label="N"];
+  KIOSK_ORDERS      -- R_CONVERTED   [label="1"];
+  R_CONVERTED       -- TRANSACTIONS  [label="0..1"];
+  TRANSACTIONS      -- R_CONTAINS_T  [label="1"];
+  R_CONTAINS_T      -- TRANSACTION_ITEMS [label="N"];
+  PRODUCTS          -- R_SOLD_AS     [label="1"];
+  R_SOLD_AS         -- TRANSACTION_ITEMS [label="N"];
+
+  TRANSACTIONS      -- R_LOG_SALE    [label="1"];
+  R_LOG_SALE        -- STOCK_AUDIT_LOGS [label="N"];
+  PRODUCTS          -- R_LOG_STOCK   [label="1"];
+  R_LOG_STOCK       -- STOCK_AUDIT_LOGS [label="N"];
+  USERS             -- R_LOGIN       [label="1"];
+  R_LOGIN           -- USER_LOGIN_LOGS [label="N"];
+  TRANSACTIONS      -- R_ARCHIVE     [label="N"];
+  R_ARCHIVE         -- DAILY_SALES_ARCH [label="1"];
+
+  /* Total participation is added to the SVG by add_double_lines.py:
+     a second, slightly offset copy of each qualifying edge path.
+     Qualifying edges: PRODUCTS-Classifies, TRANSACTIONS-Handles,
+     KIOSK_ORDERS-Places, KIOSK_ORDER_ITEMS-Contains/Selected In,
+     TRANSACTION_ITEMS-Contains/Sold As, and TRANSACTIONS-Contains
+     (business rule). Do not add parallel edges here - it distorts the layout. */
+
+  /* ---------------- attribute links ---------------- */
+  USERS -- {A_U_ID A_U_USER A_U_ROLE} [weight=8, len=0.5, color="#999999"];
+  CATEGORIES -- {A_C_ID A_C_NAME} [weight=8, len=0.5, color="#999999"];
+  SUPPLIERS -- {A_S_ID A_S_COMPANY} [weight=8, len=0.5, color="#999999"];
+  PRODUCTS -- {A_P_ID A_P_SKU A_P_PRICE A_P_STOCK A_P_CAT A_P_SUP} [weight=8, len=0.5, color="#999999"];
+  KIOSK_SESSIONS -- {A_KS_ID A_KS_TOKEN A_KS_CODE} [weight=8, len=0.5, color="#999999"];
+  KIOSK_ORDERS -- {A_KO_ID A_KO_NO A_KO_STATUS A_KO_SESS} [weight=8, len=0.5, color="#999999"];
+  KIOSK_ORDER_ITEMS -- {A_KI_ID A_KI_QTY A_KI_ORDER A_KI_PROD} [weight=8, len=0.5, color="#999999"];
+  TRANSACTIONS -- {A_T_ID A_T_NO A_T_TOTAL A_T_CASH A_T_KO} [weight=8, len=0.5, color="#999999"];
+  TRANSACTION_ITEMS -- {A_TI_ID A_TI_QTY A_TI_PRICE A_TI_TRANS A_TI_PROD} [weight=8, len=0.5, color="#999999"];
+  STOCK_AUDIT_LOGS -- {A_SL_ID A_SL_PROD A_SL_TYPE} [weight=8, len=0.5, color="#999999"];
+  USER_LOGIN_LOGS -- {A_LL_ID A_LL_USER A_LL_TYPE} [weight=8, len=0.5, color="#999999"];
+  DAILY_SALES_ARCH -- {A_DA_ID A_DA_DATE} [weight=8, len=0.5, color="#999999"];
+}

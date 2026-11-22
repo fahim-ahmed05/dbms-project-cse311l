@@ -1,0 +1,74 @@
+# =====================================================================
+# Local scratch / temporary files
+# =====================================================================
+.temp/
+temp/
+tmp/
+*.tmp
+*.temp
+*.bak
+*~
+*.swp
+*.swo
+
+# =====================================================================
+# Logs
+# =====================================================================
+*.log
+logs/
+
+# =====================================================================
+# Secrets and real credentials
+# Commit *.example files instead; the real files below stay local.
+# =====================================================================
+.env
+.env.*
+!.env.example
+config.php
+db.php
+db_config.php
+database.php
+connection.php
+credentials.php
+secrets.php
+**/config/config.php
+**/config/db.php
+**/includes/config.php
+**/includes/db.php
+**/app/config.php
+**/app/db.php
+**/php/config.php
+**/php/db.php
+
+# =====================================================================
+# Database data / dumps that may contain real customer data
+# (Schema and seed_data.sql under sql/ ARE meant to be committed.)
+# =====================================================================
+*.sql.gz
+*.sql.zip
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+
+# =====================================================================
+# Scratch files produced while rendering diagrams
+# =====================================================================
+_tmp*
+erd/_tmp*
+
+# =====================================================================
+# Dependencies (none needed for the current stack, but keep safe)
+# =====================================================================
+vendor/
+node_modules/
+
+# =====================================================================
+# OS and editor files
+# =====================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.sublime-workspace
