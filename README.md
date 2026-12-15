@@ -17,6 +17,8 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 | [SCHEMA.md](SCHEMA.md) | Relational schema in textbook notation |
 | [erd/ERD.md](erd/ERD.md) | Diagrams: textbook Chen ERD (report figure), conceptual ERD, schema diagram |
 | [sql/README.md](sql/README.md) | SQL import order and smoke test |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Application guide: roles, inventory, audit logs, sales reports |
+| [docs/TESTING.md](docs/TESTING.md) | Test plan and verification checklist for Jubaer's modules |
 
 ## Local setup
 
@@ -25,6 +27,25 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 2. Copy `config/config.example.php` to `config/config.php` and fill in your DB
    credentials. **`config.php` is gitignored — never commit it.**
 3. Demo accounts: `admin`, `cashier1`, `manager1` — password `admin123`.
+4. Open `http://localhost/dbms-project-cse311l/login.php` in the browser
+   (adjust `base_url` in `config/config.php` if the folder name differs).
+
+## Application modules
+
+| Area | Entry point | Owner |
+| --- | --- | --- |
+| Login / logout / session & role guard | `login.php`, `logout.php`, `index.php` | Fahim (auth baseline added for standalone testing) |
+| Two-database PDO layer | `includes/db.php` | Fahim (baseline) |
+| Shared layout & styling | `includes/layout/`, `assets/css/style.css`, `assets/js/app.js` | Jubaer |
+| Products, suppliers, restock, low-stock alerts | `inventory/*.php` | Jubaer |
+| Sales reports & end-of-day archive | `reports/sales.php` | Jubaer |
+| Stock audit log & login activity viewer | `logs/stock_audit.php`, `logs/login_logs.php` | Jubaer |
+| Kiosk, counter queue, POS terminal | `kiosk.php`, `counter/*.php`, `pos.php` | Ariful |
+
+Role access is enforced in PHP on every page: cashiers only reach the POS
+counter and kiosk queue; managers/admins reach inventory, pricing, reports and
+audit logs. Cashiers who request inventory, report or audit-log pages directly
+receive a **403** page.
 
 ## What stays local
 
