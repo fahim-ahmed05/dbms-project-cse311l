@@ -26,10 +26,9 @@ audit logs and sales reports.
 
 | Member | Owns |
 | --- | --- |
-| Fahim Ahmed | Database schema, triggers, views, procedures, two-DB connection layer |
-| Mushfiqur Rahman | Authentication, role-based access, kiosk UI (HTML/CSS/JS), cart interactions |
-| Ariful Anam Afridi | Cart AJAX endpoints, counter queue, cashier checkout / confirmation flow |
-| Jubaer Alam | Inventory module, audit logging, sales reports, testing and documentation |
+| Fahim Ahmed | Database schema, triggers, views, procedures, two-DB connection layer, authentication and role-based access (login, session/auth helpers) |
+| Ariful Anam Afridi | Kiosk UI (HTML/CSS/JS), cart interactions, cart AJAX endpoints, counter queue, cashier checkout / confirmation flow |
+| Jubaer Alam | Inventory module, audit logging, sales reports, shared layout/styling, testing and documentation |
 
 ---
 
@@ -173,16 +172,16 @@ append-only.
 **Done:** revised proposal, both SQL schemas, all views/triggers/procedures,
 seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 
-**Not yet built:** the PHP application. Agreed build order:
+**Not yet built:** the PHP application. Agreed build order (owner in brackets):
 
-1. Shared two-database connection helper + session/auth helpers
-2. Login page and role enforcement
-3. `kiosk.php` — catalog VIEW, JS cart, send-to-counter
-4. `counter/queue.php` + `counter/process.php` — confirmation flow
-5. Direct POS terminal (`pos.php`) for cashiers
-6. Inventory / suppliers / restocking
-7. Audit log viewer + sales reports + archive action
-8. End-to-end testing and screenshots for the final submission
+1. Shared two-database connection helper + session/auth helpers — [Fahim]
+2. Login page and role enforcement — [Fahim]
+3. `kiosk.php` — catalog VIEW, JS cart, send-to-counter — [Ariful]
+4. `counter/queue.php` + `counter/process.php` — confirmation flow — [Ariful]
+5. Direct POS terminal (`pos.php`) for cashiers — [Ariful]
+6. Inventory / suppliers / restocking — [Jubaer]
+7. Audit log viewer + sales reports + archive action — [Jubaer]
+8. End-to-end testing and screenshots for the final submission — [Jubaer]
 
 **Before changing scope**, update `proposal.md` and this file in the same commit.
 

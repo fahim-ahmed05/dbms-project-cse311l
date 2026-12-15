@@ -7,9 +7,8 @@
 ## Group Members
 
 1. `Fahim Ahmed (2031482642)`
-2. `Mushfiqur Rahman (2513388642)`
-3. `Ariful Anam Afridi (2222859043)`
-4. `Jubaer Alam (2321267642)`
+2. `Ariful Anam Afridi (2222859043)`
+3. `Jubaer Alam (2321267642)`
 
 ## Project Idea
 
@@ -100,10 +99,9 @@
 
 | Member | Responsibility |
 | --- | --- |
-| Fahim Ahmed | Database schema, triggers, views, stored procedures, two-database connection layer |
-| Mushfiqur Rahman | Authentication, role-based access, kiosk UI (HTML/CSS/JS), cart interactions |
-| Ariful Anam Afridi | Cart AJAX endpoints, counter queue, cashier checkout / order confirmation flow |
-| Jubaer Alam | Inventory module, audit logging, sales reports, testing and documentation |
+| Fahim Ahmed | Database schema, triggers, views, stored procedures, two-database connection layer, authentication and role-based access (login, session/auth helpers) |
+| Ariful Anam Afridi | Kiosk UI (HTML/CSS/JS), cart interactions, cart AJAX endpoints, counter queue, cashier checkout / order confirmation flow |
+| Jubaer Alam | Inventory module, audit logging, sales reports, shared layout/styling, testing and documentation |
 
 ## Deliverables
 
