@@ -1,0 +1,196 @@
+# User Guide — Inventory, Audit Logs & Sales Reports
+
+**CSE311.6L — Database Systems Lab · Group 06**
+Inventory & Point of Sale System with Self-Service Kiosk Ordering
+
+This guide covers the shared layout and the modules owned by **Jubaer Alam**:
+inventory & suppliers, stock adjustment, audit logs, sales reports/archival,
+and the shared design used by every page.
+
+---
+
+## 1. Getting the application running
+
+1. Start **Apache** and **MySQL** in XAMPP.
+2. Import the four SQL files in order — see [`../sql/README.md`](../sql/README.md):
+   `pos_analytics_logs_db.sql` → `pos_store_db.sql` → `analytics_routines.sql` → `seed_data.sql`.
+3. Copy `config/config.example.php` to `config/config.php` and set `db_user`,
+   `db_pass` and `base_url` for your machine. **Never commit `config.php`.**
+4. Open `http://localhost/dbms-project-cse311l/login.php` in a browser.
+5. Sign in with a demo account (all passwords are `admin123`):
+
+| Username | Role | What they can open |
+| --- | --- | --- |
+| `admin` | Administrator | Dashboard, Inventory, Reports, Audit logs |
+| `manager1` | Manager | Dashboard, Inventory, Reports, Audit logs |
+| `cashier1` | Cashier | Dashboard, POS terminal, Kiosk order queue |
+
+Role checks run **server-side** on every page (`require_role(['manager', 'admin'])`),
+not just in the navigation menu. A cashier who types an inventory or report URL
+directly receives a styled **403 Access denied** page.
+
+---
+
+## 2. Navigation & shared layout
+
+Files owned by Jubaer:
+
+| File | Purpose |
+| --- | --- |
+| `includes/layout/header.php` | Sidebar, top bar, role-based navigation, flash messages |
+| `includes/layout/footer.php` | Closes the shell and loads shared JavaScript |
+| `assets/css/style.css` | Complete responsive design system (cards, tables, forms, badges, charts, login) |
+| `assets/js/app.js` | Mobile sidebar toggle, flash dismissal, `data-confirm` prompts |
+
+The layout is mobile-friendly: below 960 px the sidebar slides in from the left
+using the hamburger button in the top bar.
+
+### Minimal page template (for teammates adding pages)
+
+```php
+<?php
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_role(['manager', 'admin']);          // omit for cashier pages / use ['cashier']
+
+$page_title    = 'Page title';
+$page_subtitle = 'Optional subtitle';
+$active_nav    = 'inventory.products';        // key from header.php nav definitions
+$page_actions  = '<a class="btn btn-primary" href="...">Action</a>';
+
+require __DIR__ . '/../includes/layout/header.php';
+// ... page content ...
+require __DIR__ . '/../includes/layout/footer.php';
+```
+
+A baseline `includes/db.php` (`db_store()`, `db_logs()`, PDO prepared statements)
+and `includes/auth.php` (`current_user()`, `require_login()`, `require_role()`,
+`csrf_field()`, `require_csrf()`) are included so these pages run standalone.
+They are Fahim's owned files per `AGENTS.md` and can be replaced after merge as
+long as those function names stay stable.
+
+---
+
+## 3. Manager / admin workflow
+
+### 3.1 Products — `inventory/products.php`
+
+- Search by name, SKU or barcode; filter by category, supplier, active status
+  and stock level (low / out of stock).
+- **+ Add product** (`inventory/product_form.php`): captures name, SKU, optional
+  barcode, description, category, supplier, selling price, cost price, low-stock
+  threshold, active flag and optional **opening stock**.
+  - Opening stock is inserted as 0 and then incremented with a single
+    `UPDATE products SET stock_qty = ?`, which fires `trg_products_au` and writes
+    a `restock` row to `stock_audit_logs` inside the same transaction.
+  - Selling price below cost price is rejected as a sanity check.
+  - Duplicate SKU/barcode (SQLSTATE `23000`) is reported on the form, not as a crash.
+- **Edit** changes pricing, cost, category, supplier, alert threshold and active
+  flag. Stock is intentionally **not** editable here — use Restock & adjust so the
+  change is audited.
+- **Deactivate / Activate** toggles `products.is_active` with a confirmation
+  prompt. Inactive products disappear from `vw_kiosk_catalog` and the POS view.
+
+### 3.2 Suppliers — `inventory/suppliers.php`
+
+- Search suppliers by company, contact, phone or email.
+- Shows how many products each supplier provides and how many of those are
+  currently low on stock.
+- **Add / Edit** (`inventory/supplier_form.php`) validates required company/phone
+  and email format.
+- **Delete** is refused with a friendly message when any product still
+  references the supplier (preserves the foreign key).
+
+### 3.3 Low-stock alerts — `inventory/low_stock.php`
+
+- Reads only the `vw_low_stock` view (no cost price exposed).
+- Summary cards: items needing reorder, out-of-stock count, units short of
+  threshold.
+- Each product card shows on-hand quantity, minimum alert level, a suggested
+  order quantity (`2 × min_alert − stock_qty`, at least 1), supplier name,
+  click-to-call phone and a pre-filled "Restock" button.
+- "Restock N units" opens Restock & adjust with product, mode `in` and quantity
+  preselected.
+
+### 3.4 Restock & adjust — `inventory/restock.php`
+
+- **Stock in** = receiving a shipment → logged by the trigger as `restock`.
+- **Stock out** = damage, wastage or correction → logged as `manual_adjustment`.
+- The update runs inside a small transaction using `SELECT ... FOR UPDATE` on
+  the product row, then `UPDATE products SET stock_qty = stock_qty + ?`.
+  - Negative resulting stock is refused before any write.
+  - The trigger `trg_products_au` writes the audit row in the same transaction;
+    PHP never inserts a duplicate audit row.
+- The right-hand panel shows the 8 latest audit movements; the product table
+  below lets you preselect any product.
+
+### 3.5 Sales & revenue — `reports/sales.php`
+
+- Date-range filter (defaults to the current month) with quick ranges for Today,
+  Last 7 days, This month and Last 30 days.
+- **KPI cards**: net sales, gross sales + discounts, completed transactions +
+  items sold, gross profit + margin.
+- **Revenue trend**: pure CSS bar chart of net sales per day.
+- **Daily sales breakdown**: data from the `vw_daily_sales` view merged with a
+  per-day aggregate of units sold and profit calculated from
+  `(unit_price − cost_price) × quantity`.
+- **Top 5 best sellers**: read from `vw_top_selling_products`.
+- **End-of-day archive**: pick a date and click *Archive / refresh day*. PHP calls
+  `CALL pos_analytics_logs_db.sp_archive_daily_sales(?)` using a prepared statement
+  (database-qualified because the PDO connection's default schema is `pos_store_db`)
+  — the procedure runs its own transaction and upserts `daily_sales_archival`, so
+  re-running a date is safe. Future dates are rejected.
+- **Archived daily summaries**: latest 14 rows from
+  `pos_analytics_logs_db.daily_sales_archival`.
+
+> Profit is calculated with each product's **current** `cost_price`, because the
+> schema does not snapshot cost at sale time. Mention this assumption in the report.
+
+### 3.6 Stock audit log — `logs/stock_audit.php`
+
+- Reads the append-only, decoupled `pos_analytics_logs_db.stock_audit_logs`.
+- Filters: product name / notes, change type, source (`reference_type`),
+  from/to date. Newest rows first, 20 per page.
+- Summary cards respect the active filters: matching events, units added, units
+  removed, distinct products.
+- Each row shows timestamp, product snapshot name + id, change-type badge,
+  signed quantity change, before → after stock, reference chip (`sale #12`,
+  `void #12`, `manual`) and notes.
+
+### 3.7 Login activity — `logs/login_logs.php`
+
+- Filters: username / IP address, event type (`login`, `failed_login`, `logout`),
+  from/to date. 20 per page.
+- Summary cards: matching events, successful logins, failed attempts, sign-outs.
+- The login and logout pages write these rows automatically; `login.php` also
+  never reveals whether a username exists.
+
+---
+
+## 4. Cashier workflow (shared shell)
+
+Cashiers see only the counter tools in the sidebar and dashboard:
+
+- **POS terminal** — `pos.php` (owned by Ariful)
+- **Kiosk order queue** — `counter/queue.php` (owned by Ariful)
+
+Their dashboard shows the number of kiosk orders waiting and their completed
+sales count for today, with no inventory, pricing or report data.
+
+The sidebar also contains a public **Open customer kiosk** link (`kiosk.php`,
+owned by Ariful) that opens in a new tab.
+
+---
+
+## 5. Database safety checklist
+
+| Rule (from `AGENTS.md`) | How the implementation respects it |
+| --- | --- |
+| Prepared statements for all user input | Every query uses PDO `prepare()` with bound parameters; `LIMIT/OFFSET` bound as integers |
+| Role enforcement on every page | `require_role(['manager','admin'])` at the top of every inventory/report/log page |
+| Stock only changes via triggers | Inventory edits never write `stock_qty` directly except the restock transaction's single `UPDATE`, which fires `trg_products_au` |
+| Audit table is append-only | No `UPDATE` or `DELETE` against `stock_audit_logs` / `user_login_logs` anywhere in PHP |
+| Archive procedure owns its transaction | `CALL pos_analytics_logs_db.sp_archive_daily_sales(?)` is executed directly, never wrapped in `beginTransaction()` |
+| Prices from the database | Product form stores `price`/`cost_price`; reports read transaction line prices from the DB |
+| XSS protection | All dynamic output passes through `e()` (`htmlspecialchars` with `ENT_QUOTES`) |
+| CSRF protection | Every POST form sends `csrf_field()` and handlers call `require_csrf()` |
+| No secrets committed | `config/config.php` is gitignored; helpers show a setup message if missing |
