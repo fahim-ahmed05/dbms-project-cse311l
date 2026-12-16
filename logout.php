@@ -1,7 +1,8 @@
 <?php
 /**
  * Sign out: records a logout event in user_login_logs, clears the session and
- * returns to the login page. POST + CSRF only, so a GET link cannot log users out.
+ * returns to the login page. POST + CSRF only, so a GET link cannot log users
+ * out (and a cross-site image cannot end somebody's shift).
  */
 
 require_once __DIR__ . '/includes/bootstrap.php';
@@ -18,20 +19,7 @@ if (!verify_csrf()) {
 $user = current_user();
 
 if ($user !== null) {
-    try {
-        db_logs()->prepare(
-            'INSERT INTO user_login_logs (user_id, username, event_type, ip_address, user_agent)
-             VALUES (?, ?, ?, ?, ?)'
-        )->execute([
-            $user['id'],
-            $user['username'],
-            'logout',
-            client_ip(),
-            client_user_agent(),
-        ]);
-    } catch (Throwable $ignored) {
-        // Do not block sign-out if audit logging fails.
-    }
+    auth_record_event('logout', (string)$user['username'], (int)$user['id']);
 }
 
 auth_logout();

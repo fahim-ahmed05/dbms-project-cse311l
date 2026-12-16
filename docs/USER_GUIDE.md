@@ -62,11 +62,26 @@ require __DIR__ . '/../includes/layout/header.php';
 require __DIR__ . '/../includes/layout/footer.php';
 ```
 
-A baseline `includes/db.php` (`db_store()`, `db_logs()`, PDO prepared statements)
-and `includes/auth.php` (`current_user()`, `require_login()`, `require_role()`,
-`csrf_field()`, `require_csrf()`) are included so these pages run standalone.
-They are Fahim's owned files per `AGENTS.md` and can be replaced after merge as
-long as those function names stay stable.
+`includes/db.php` (Fahim Ahmed) is the **final** two-database connection layer:
+
+| Helper | Purpose |
+| --- | --- |
+| `db_store()` | PDO handle to `pos_store_db` (users, catalog, kiosk, sales) |
+| `db_logs()` | PDO handle to `pos_analytics_logs_db` (audit, login events, archive) |
+| `db_transaction($fn)` | Runs work in one transaction; rolls back and re-throws on error; refuses to nest |
+| `db_value($sql, $params)` | Prepared scalar read |
+| `db_diagnostics()` | Schema/engine/server health snapshot (used by `admin/db_status.php`) |
+
+Both handles are real prepared statements (`ATTR_EMULATE_PREPARES = false`)
+pointing at the same MariaDB instance, so a trigger can write to the audit
+schema inside the same transaction. `includes/auth.php` is likewise Fahim's
+final version: session, `current_user()`, `require_login()`, `require_role()`,
+`csrf_field()`, `require_csrf()`, plus `auth_attempt()` (brute-force limited
+sign-in), idle/absolute session timeouts and `auth_record_event()`.
+
+**Admins only:** `admin/db_status.php` shows both schemas, the shared server
+instance check, InnoDB coverage and the expected table/view/trigger/routine
+counts — the quickest way to confirm the import order was followed.
 
 ---
 
@@ -192,5 +207,8 @@ owned by Ariful) that opens in a new tab.
 | Archive procedure owns its transaction | `CALL pos_analytics_logs_db.sp_archive_daily_sales(?)` is executed directly, never wrapped in `beginTransaction()` |
 | Prices from the database | Product form stores `price`/`cost_price`; reports read transaction line prices from the DB |
 | XSS protection | All dynamic output passes through `e()` (`htmlspecialchars` with `ENT_QUOTES`) |
-| CSRF protection | Every POST form sends `csrf_field()` and handlers call `require_csrf()` |
+| CSRF protection | Every POST form sends `csrf_field()` and handlers call `require_csrf()`; tokens are rotated on sign-in |
+| Session hardening | HttpOnly + SameSite=Lax cookie, strict mode, id rotation on login/logout, idle and absolute timeouts, user-agent binding |
+| Brute-force protection | `auth_attempt()` locks a username+IP pair after N failed sign-ins inside the window and writes `failed_login` rows |
+| Two-database atomicity | `db_store()` and `db_logs()` are checked to share one `@@server_id`; every table is verified to be InnoDB |
 | No secrets committed | `config/config.php` is gitignored; helpers show a setup message if missing |

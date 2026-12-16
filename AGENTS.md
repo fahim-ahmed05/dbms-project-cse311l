@@ -172,10 +172,26 @@ append-only.
 **Done:** revised proposal, both SQL schemas, all views/triggers/procedures,
 seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 
-**Not yet built:** the PHP application. Agreed build order (owner in brackets):
+**Done — Fahim (auth + two-DB layer):**
 
-1. Shared two-database connection helper + session/auth helpers — [Fahim]
-2. Login page and role enforcement — [Fahim]
+- `includes/helpers.php` — config, `base_url()`, `e()`, flash, small validators
+- `includes/db.php` — `db_store()` / `db_logs()` PDO handles (native prepared
+  statements), `db_transaction()` (non-nesting, rollback + re-throw),
+  `db_value()`, `db_diagnostics()`
+- `includes/auth.php` — session start, `current_user()`, `has_role()`,
+  `is_manager()` / `is_cashier()`, `require_login()`, `require_role()`,
+  `deny_access()`, `csrf_token()` / `csrf_field()` / `verify_csrf()` /
+  `require_csrf()`, `auth_attempt()` with brute-force lockout,
+  `auth_record_event()` login auditing, idle + absolute session timeouts
+- `login.php`, `logout.php`, `index.php` role-aware dashboard
+- `admin/db_status.php` — admin-only two-schema health page
+- `tests/auth_db_tests.php`, `tests/http_security_tests.php`,
+  `docs/TESTING_AUTH.md`
+
+**Not yet built:** kiosk/counter/POS (Ariful). Agreed build order (owner in brackets):
+
+1. ~~Shared two-database connection helper + session/auth helpers~~ — [Fahim] **done**
+2. ~~Login page and role enforcement~~ — [Fahim] **done**
 3. `kiosk.php` — catalog VIEW, JS cart, send-to-counter — [Ariful]
 4. `counter/queue.php` + `counter/process.php` — confirmation flow — [Ariful]
 5. Direct POS terminal (`pos.php`) for cashiers — [Ariful]

@@ -19,6 +19,8 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 | [sql/README.md](sql/README.md) | SQL import order and smoke test |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Application guide: roles, inventory, audit logs, sales reports |
 | [docs/TESTING.md](docs/TESTING.md) | Test plan and verification checklist for Jubaer's modules |
+| [docs/TESTING_AUTH.md](docs/TESTING_AUTH.md) | Test plan + automated suite for the two-DB layer, auth and role guards |
+| [tests/](tests/) | `auth_db_tests.php` (CLI) and `http_security_tests.php` (live server) |
 
 ## Local setup
 
@@ -34,8 +36,8 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 
 | Area | Entry point | Owner |
 | --- | --- | --- |
-| Login / logout / session & role guard | `login.php`, `logout.php`, `index.php` | Fahim (auth baseline added for standalone testing) |
-| Two-database PDO layer | `includes/db.php` | Fahim (baseline) |
+| Login / logout / session, auth & role guard | `login.php`, `logout.php`, `includes/auth.php`, `includes/bootstrap.php` | Fahim |
+| Two-database PDO layer + admin status page | `includes/db.php`, `admin/db_status.php` | Fahim |
 | Shared layout & styling | `includes/layout/`, `assets/css/style.css`, `assets/js/app.js` | Jubaer |
 | Products, suppliers, restock, low-stock alerts | `inventory/*.php` | Jubaer |
 | Sales reports & end-of-day archive | `reports/sales.php` | Jubaer |
