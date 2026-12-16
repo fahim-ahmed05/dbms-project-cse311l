@@ -1,0 +1,195 @@
+/* =====================================================================
+   Counter pages (kiosk queue + order confirmation)
+   Owner: Ariful Anam Afridi
+   Supplements assets/css/style.css without modifying the shared stylesheet.
+   ===================================================================== */
+
+.queue-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.queue-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.14);
+}
+
+.queue-order-no {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--text);
+}
+
+.queue-empty {
+    padding: 26px 14px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------
+   Order confirmation / adjustment
+   --------------------------------------------------------------------- */
+
+.process-item-table input[type="number"] {
+    width: 82px;
+    text-align: right;
+}
+
+.process-short {
+    background: #fff7f7;
+}
+
+.process-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0 0;
+    margin-top: 6px;
+    border-top: 1px dashed var(--border);
+}
+
+.process-total-row strong {
+    font-size: 22px;
+    letter-spacing: -0.02em;
+}
+
+.process-meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 5px 14px;
+    font-size: 13px;
+}
+
+.process-meta dt {
+    color: var(--muted);
+}
+
+.process-meta dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.payment-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.payment-option {
+    position: relative;
+}
+
+.payment-option input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+}
+
+.payment-option label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: pointer;
+    font-weight: 650;
+    font-size: 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.payment-option label small {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.payment-option input:checked + label {
+    border-color: var(--primary);
+    background: var(--primary-tint);
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+}
+
+.payment-option input:focus-visible + label {
+    outline: 3px solid rgba(20, 184, 166, 0.35);
+    outline-offset: 2px;
+}
+
+.receipt-box {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--surface-2);
+}
+
+.receipt-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px dashed var(--border-strong);
+}
+
+.receipt-head h2 {
+    font-size: 18px;
+}
+
+.receipt-big {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.receipt-item-name {
+    display: block;
+    font-weight: 600;
+}
+
+.receipt-item-sku {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: var(--mono);
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    .app-footer,
+    .page-actions,
+    .no-print,
+    .alert {
+        display: none !important;
+    }
+
+    .app-main {
+        margin-left: 0 !important;
+    }
+
+    .content {
+        padding: 0 !important;
+        max-width: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+}
+
+@media (max-width: 700px) {
+    .payment-options {
+        grid-template-columns: 1fr;
+    }
+}
