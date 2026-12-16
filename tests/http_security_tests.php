@@ -78,6 +78,27 @@ $restore = static function () use ($configPath, $originalConfig): void {
 register_shutdown_function($restore);
 
 // ---------------------------------------------------------------------
+// Keep the run repeatable: clear what earlier runs (including aborted ones)
+// left behind. Audit rows are matched on user_agent, which the demo browsers
+// below always send, so the seeded accounts start every run unlocked.
+// ---------------------------------------------------------------------
+$agent = 'pos-http-test/1.0';
+
+$sweep = static function (string $agent) use ($root): void {
+    require_once $root . '/includes/helpers.php';
+    require_once $root . '/includes/db.php';
+
+    db_logs()->prepare('DELETE FROM user_login_logs WHERE user_agent = ?')->execute([$agent]);
+    db_logs()->prepare("DELETE FROM user_login_logs WHERE username LIKE 'test\\\\_%'")->execute();
+    db_store()->exec("DELETE FROM users WHERE username LIKE 'test\\\\_%'");
+};
+
+$sweep($agent);
+
+// The check closures below need the repository root to load the app helpers.
+$GLOBALS['root'] = $root;
+
+// ---------------------------------------------------------------------
 // Start the built-in server
 // ---------------------------------------------------------------------
 $php = PHP_BINARY;
@@ -298,21 +319,42 @@ check('signed-out requests to protected pages are redirected, not rendered', fun
 });
 
 check('AUTH-05 wrong password is rejected without creating a session', function () use ($base): void {
+    // A throwaway account keeps the demo users' attempt counters untouched.
+    $name = 'test_wrong_' . bin2hex(random_bytes(3));
+    require_once $GLOBALS['root'] . '/includes/helpers.php';
+    require_once $GLOBALS['root'] . '/includes/db.php';
+
+    db_store()->prepare(
+        'INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)'
+    )->execute(['Test Wrong', $name, password_hash('correct-horse-1', PASSWORD_DEFAULT), 'cashier']);
+
     $browser = new Browser($base);
-    $response = $browser->signIn('manager1', 'wrong-password-here');
+    $response = $browser->signIn($name, 'wrong-password-here');
 
     want($response['status'] === 200, 'login must re-render the form (got ' . $response['status'] . ')');
     want(str_contains($response['body'], 'Invalid username or password'), 'generic error message missing');
 
     $dashboard = $browser->get('index.php');
     want($dashboard['status'] === 302, 'a failed sign-in must not create a session');
+
+    db_store()->prepare('DELETE FROM users WHERE username = ?')->execute([$name]);
+    db_logs()->prepare('DELETE FROM user_login_logs WHERE username = ?')->execute([$name]);
 });
 
 check('AUTH-08 a POST without a valid CSRF token is rejected', function () use ($base): void {
     $browser = new Browser($base);
 
+    // A throwaway account, so a successful forged POST could never disturb
+    // the demo users' attempt counters.
+    $name = 'test_csrf_' . bin2hex(random_bytes(3));
+    require_once $GLOBALS['root'] . '/includes/helpers.php';
+    require_once $GLOBALS['root'] . '/includes/db.php';
+    db_store()->prepare(
+        'INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)'
+    )->execute(['Test CSRF', $name, password_hash('admin123', PASSWORD_DEFAULT), 'cashier']);
+
     $response = $browser->post('login.php', [
-        'username' => 'manager1',
+        'username' => $name,
         'password' => 'admin123',
     ]);
     want($response['status'] === 200, 'expected the form back, got ' . $response['status']);
@@ -322,11 +364,14 @@ check('AUTH-08 a POST without a valid CSRF token is rejected', function () use (
     // A well-formed but wrong token must also fail.
     $forged = $browser->post('login.php', [
         'csrf_token' => str_repeat('a', 64),
-        'username'   => 'manager1',
+        'username'   => $name,
         'password'   => 'admin123',
     ]);
     want($forged['status'] === 200 && str_contains($forged['body'], 'session expired'), 'forged token must fail');
     want($browser->get('index.php')['status'] === 302, 'no session may exist');
+
+    db_store()->prepare('DELETE FROM users WHERE username = ?')->execute([$name]);
+    db_logs()->prepare('DELETE FROM user_login_logs WHERE username = ?')->execute([$name]);
 });
 
 check('AUTH-02 manager sign-in rotates the session cookie and opens the dashboard', function () use ($base): void {
@@ -434,16 +479,13 @@ check('unknown pages do not leak PHP errors or credentials', function () use ($b
     }
 });
 
-// Clean up the audit rows this run created for the demo accounts so the seed
-// state stays reproducible.
+// Clean up the audit rows this run created and drop any throwaway accounts a
+// failed assertion left behind, so the seed state stays reproducible.
 try {
-    require $root . '/includes/helpers.php';
-    require $root . '/includes/db.php';
-    db_logs()->exec(
-        "DELETE FROM user_login_logs
-          WHERE user_agent = 'pos-http-test/1.0'
-            AND created_at >= NOW() - INTERVAL 10 MINUTE"
-    );
+    require_once $root . '/includes/helpers.php';
+    require_once $root . '/includes/db.php';
+
+    $sweep($agent);
 } catch (Throwable $ignored) {
     // Cleanup is best effort.
 }
