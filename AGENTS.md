@@ -188,13 +188,28 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 - `tests/auth_db_tests.php`, `tests/http_security_tests.php`,
   `docs/TESTING_AUTH.md`
 
-**Not yet built:** kiosk/counter/POS (Ariful). Agreed build order (owner in brackets):
+**Done — Ariful (kiosk, counter, POS):**
+
+- `includes/kiosk.php` — anonymous kiosk session (HttpOnly cookie token),
+  cart helpers reading only DB prices, total sync, `sp_submit_kiosk_order`
+  wrapper (never wrapped in a PHP transaction)
+- `kiosk.php`, `kiosk_api.php` (add/update/remove/clear/submit/new_cart/status
+  JSON actions + CSRF), `assets/js/kiosk.js`, `assets/css/kiosk.css`
+- `counter/queue.php` (+ `?format=json` auto-refresh), `assets/js/queue.js`,
+  `assets/css/counter.css`
+- `counter/process.php` — live stock review, quantity adjustment, cancel, and
+  confirmation via `sp_confirm_kiosk_order` with receipt view
+- `pos.php`, `assets/js/pos.js`, `assets/css/pos.css` — direct counter sales;
+  stock changes only through the `transaction_items` triggers
+- `tests/pos_flow_tests.php`, `docs/TESTING_POS.md`
+
+**Not yet built:** inventory/logs/reports (Jubaer). Agreed build order (owner in brackets):
 
 1. ~~Shared two-database connection helper + session/auth helpers~~ — [Fahim] **done**
 2. ~~Login page and role enforcement~~ — [Fahim] **done**
-3. `kiosk.php` — catalog VIEW, JS cart, send-to-counter — [Ariful]
-4. `counter/queue.php` + `counter/process.php` — confirmation flow — [Ariful]
-5. Direct POS terminal (`pos.php`) for cashiers — [Ariful]
+3. ~~`kiosk.php` — catalog VIEW, JS cart, send-to-counter~~ — [Ariful] **done**
+4. ~~`counter/queue.php` + `counter/process.php` — confirmation flow~~ — [Ariful] **done**
+5. ~~Direct POS terminal (`pos.php`) for cashiers~~ — [Ariful] **done**
 6. Inventory / suppliers / restocking — [Jubaer]
 7. Audit log viewer + sales reports + archive action — [Jubaer]
 8. End-to-end testing and screenshots for the final submission — [Jubaer]
