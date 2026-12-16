@@ -41,6 +41,13 @@ require_once BASE_PATH . '/includes/db.php';
 require_once BASE_PATH . '/includes/auth.php';
 
 // ---------------------------------------------------------------------
+// Keep the run repeatable: clear anything an earlier (possibly aborted) run
+// left behind before the first assertion.
+// ---------------------------------------------------------------------
+db_logs()->exec("DELETE FROM user_login_logs WHERE username LIKE 'test\\_%' OR username LIKE 'no-such-user-%'");
+db_store()->exec("DELETE FROM users WHERE username LIKE 'test\\_%'");
+
+// ---------------------------------------------------------------------
 // Tiny assertion helpers
 // ---------------------------------------------------------------------
 $passed = 0;
@@ -391,7 +398,8 @@ test('auth_attempt() rejects wrong credentials and writes a failed_login row', f
 });
 
 test('auth_attempt() gives the same answer for an unknown username', function (): void {
-    $result = auth_attempt('no-such-user-' . bin2hex(random_bytes(3)), 'whatever123');
+    $name = 'no-such-user-' . bin2hex(random_bytes(3));
+    $result = auth_attempt($name, 'whatever123');
     assert_same(false, $result['ok']);
     assert_same('Invalid username or password.', $result['error']);
 
@@ -400,6 +408,9 @@ test('auth_attempt() gives the same answer for an unknown username', function ()
           WHERE event_type = 'failed_login' ORDER BY id DESC LIMIT 1"
     )->fetch();
     assert_same(null, $row['user_id'], 'unknown usernames must be logged with a NULL user_id');
+    assert_same($name, $row['username']);
+
+    db_logs()->prepare('DELETE FROM user_login_logs WHERE username = ?')->execute([$name]);
 });
 
 test('auth_attempt() accepts the seeded demo account and audits it', function (): void {
@@ -534,6 +545,11 @@ test('require_login() redirects (exits) when signed out', function (): void {
 // ---------------------------------------------------------------------
 // Summary
 // ---------------------------------------------------------------------
+// Final sweep: drop any throwaway account or audit row this run created so
+// the seeded demo data stays reproducible.
+db_logs()->exec("DELETE FROM user_login_logs WHERE username LIKE 'test\\_%' OR username LIKE 'no-such-user-%'");
+db_store()->exec("DELETE FROM users WHERE username LIKE 'test\\_%'");
+
 echo "\n" . str_repeat('=', 58) . "\n";
 printf("Passed: %d   Failed: %d\n", $passed, $failed);
 
