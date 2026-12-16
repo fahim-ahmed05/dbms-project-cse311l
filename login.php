@@ -2,8 +2,12 @@
 /**
  * Employee login page.
  *
- * Successful and failed attempts are recorded in
- * pos_analytics_logs_db.user_login_logs (audit logging).
+ * Uses auth_attempt() from includes/auth.php, which:
+ *   - rate-limits failed attempts per username + IP (user_login_logs)
+ *   - rehashes the password when PHP's default algorithm changes
+ *   - stamps users.last_login_at
+ *   - writes a `login` / `failed_login` row to pos_analytics_logs_db
+ *   - never reveals whether a username exists
  */
 
 require_once __DIR__ . '/includes/bootstrap.php';
@@ -22,72 +26,23 @@ if (is_post()) {
         $username = input_string($_POST, 'username');
         $password = (string)($_POST['password'] ?? '');
 
-        if ($username === '' || $password === '') {
-            $error = 'Enter both your username and password.';
-        } else {
-            try {
-                $store = db_store();
-                $logs = db_logs();
+        try {
+            $result = auth_attempt($username, $password);
 
-                $stmt = $store->prepare(
-                    'SELECT id, full_name, username, password_hash, role, is_active
-                       FROM users
-                      WHERE username = ?
-                      LIMIT 1'
-                );
-                $stmt->execute([$username]);
-                $user = $stmt->fetch();
-
-                $passwordOk = $user !== false && password_verify($password, $user['password_hash']);
-
-                if ($passwordOk && (int)$user['is_active'] === 1) {
-                    // Keep the hash fresh if PHP's default algorithm changes.
-                    if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
-                        $rehash = $store->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
-                        $rehash->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
-                    }
-
-                    $store->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')
-                          ->execute([$user['id']]);
-
-                    $logs->prepare(
-                        'INSERT INTO user_login_logs (user_id, username, event_type, ip_address, user_agent)
-                         VALUES (?, ?, ?, ?, ?)'
-                    )->execute([
-                        $user['id'],
-                        $user['username'],
-                        'login',
-                        client_ip(),
-                        client_user_agent(),
-                    ]);
-
-                    auth_login($user);
-                    flash('success', 'Welcome back, ' . $user['full_name'] . '.');
-                    redirect('index.php');
-                }
-
-                // Failed attempt: log it, but never reveal whether the username exists.
-                try {
-                    $logs->prepare(
-                        'INSERT INTO user_login_logs (user_id, username, event_type, ip_address, user_agent)
-                         VALUES (?, ?, ?, ?, ?)'
-                    )->execute([
-                        $user !== false ? $user['id'] : null,
-                        substr($username, 0, 50),
-                        'failed_login',
-                        client_ip(),
-                        client_user_agent(),
-                    ]);
-                } catch (Throwable $ignored) {
-                    // Logging must never block the login response.
-                }
-
-                $error = $user !== false && !(int)$user['is_active']
-                    ? 'This account has been deactivated. Contact an administrator.'
-                    : 'Invalid username or password.';
-            } catch (Throwable $e) {
-                $error = 'Database connection failed. Check config/config.php and make sure the SQL files are imported.';
+            if ($result['ok']) {
+                $name = (string)($result['user']['full_name'] ?? $username);
+                flash('success', 'Welcome back, ' . $name . '.');
+                redirect('index.php');
             }
+
+            $error = (string)$result['error'];
+
+            if (($result['retry_after'] ?? 0) > 0) {
+                header('Retry-After: ' . (int)$result['retry_after']);
+            }
+        } catch (Throwable $e) {
+            $error = 'Sign-in is temporarily unavailable. Check config/config.php and make sure '
+                   . 'both SQL schemas are imported.';
         }
     }
 }
@@ -124,7 +79,8 @@ require __DIR__ . '/includes/layout/header.php';
             <div class="form-group">
                 <label class="form-label" for="username">Username</label>
                 <input class="form-control" type="text" id="username" name="username"
-                       value="<?= e($username) ?>" maxlength="50" required autofocus autocomplete="username">
+                       value="<?= e($username) ?>" maxlength="50" required autofocus
+                       autocomplete="username" spellcheck="false">
             </div>
 
             <div class="form-group">

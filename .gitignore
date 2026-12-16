@@ -25,7 +25,6 @@ logs/
 .env.*
 !.env.example
 config.php
-db.php
 db_config.php
 database.php
 connection.php
@@ -34,11 +33,14 @@ secrets.php
 **/config/config.php
 **/config/db.php
 **/includes/config.php
-**/includes/db.php
 **/app/config.php
 **/app/db.php
 **/php/config.php
 **/php/db.php
+
+# The two-database connection layer is real source code and MUST be committed.
+# (Only credential-bearing db.php files are ignored, by the rules above.)
+!includes/db.php
 
 # =====================================================================
 # Database data / dumps that may contain real customer data
