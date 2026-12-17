@@ -92,6 +92,14 @@ require __DIR__ . '/includes/layout/header.php';
             <button class="btn btn-primary btn-block" type="submit">Sign in</button>
         </form>
 
+        <div class="auth-kiosk">
+            <span class="auth-kiosk-label">Customer self-service</span>
+            <a class="btn btn-secondary btn-block" href="<?= e(base_url('kiosk.php')) ?>" target="_blank" rel="noopener">
+                Launch customer kiosk
+            </a>
+            <p class="auth-kiosk-hint">No employee sign-in required — opens in a new tab.</p>
+        </div>
+
         <div class="auth-demo">
             <strong>Demo accounts</strong> (password <code>admin123</code>):<br>
             <code>admin</code> · <code>manager1</code> · <code>cashier1</code>
