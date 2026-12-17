@@ -57,7 +57,7 @@ MariaDB 10.11, schema imported from `sql/`).
 | P-05 | Oversell (qty 999) | Rejected with friendly message, no transaction row |
 | P-06 | Checkout with bad CSRF token | Rejected, no transaction row |
 | A-01 | Cashier opens `inventory/products.php` | HTTP 403 (role enforced server-side) |
-| A-02 | Kiosk B requests kiosk A's order | HTTP 404 (order must belong to the session) |
+| A-02 | Another kiosk session requests this order | HTTP 404 (order must belong to the session) |
 
 ---
 
@@ -67,11 +67,11 @@ MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| UI-01 | Open `http://localhost/.../kiosk.php?kiosk=KIOSK-02` in a private window | Top bar shows `KIOSK-02`, "Staff sign in" link present, no employee sidebar |
+| UI-01 | Open `http://localhost/.../kiosk.php` in a private window | Kiosk page loads, "Staff sign in" link present, no employee sidebar |
 | UI-02 | Type in search, click a category chip | Grid filters instantly; "No matching products" appears when nothing matches |
 | UI-03 | Click **Add** on a product twice | Cart panel shows the line with quantity 2, units/total update; toast confirms |
 | UI-04 | Use `+`, `−`, **Remove**, **Clear** | Server responds with recalculated totals; `+` stops at live stock |
-| UI-05 | Click **Send to counter** | State pill turns "At the counter", order number appears, catalog Add buttons become disabled |
+| UI-05 | Click **Send to counter** | State pill turns "At the counter", order number appears prominently with a prompt to show it at the counter, catalog Add buttons become disabled |
 | UI-06 | Reload the kiosk page | Same cart / submitted order is restored from the session cookie + `localStorage` token |
 | UI-07 | Cashier confirms the order in another browser | Within ~5 s the kiosk shows "Confirmed — payment received" and a **Start a new order** button |
 | UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…`; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
@@ -153,6 +153,6 @@ SELECT change_type, reference_type, COUNT(*)
 - Order ownership is checked (`kiosk_order_for_session`) before any read or
   mutation, so one kiosk cannot inspect another kiosk's order.
 - Kiosk session cookies are `HttpOnly`, `SameSite=Lax`, and validated as 64-hex
-  tokens before use; `?kiosk=` values are restricted to `[A-Z0-9-]{3,20}`.
+  tokens before use.
 - The confirmation `CALL` is never wrapped in a PHP transaction, and POS stock
   deduction relies on the existing `transaction_items` triggers only.

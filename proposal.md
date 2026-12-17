@@ -65,7 +65,7 @@
 | `categories` | Product classification groups used to organize inventory and the kiosk catalog. |
 | `suppliers` | Vendor and supplier company contact information. |
 | `products` | Master item list: SKU/barcode, prices, stock quantity, reorder threshold, active flag. |
-| `kiosk_sessions` | Anonymous kiosk sessions (kiosk code + token + lifetime). |
+| `kiosk_sessions` | Anonymous kiosk sessions (session token + lifetime). |
 | `kiosk_orders` | Customer-built orders with lifecycle `building → submitted → confirmed / cancelled`. |
 | `kiosk_order_items` | Line items of a kiosk order with a price snapshot for display. |
 | `transactions` | High-level receipts at the counter (cashier, payment method, totals, kiosk origin). |

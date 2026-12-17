@@ -214,12 +214,11 @@ sales count for today, with no inventory, pricing or report data.
 The sidebar also contains a public **Open customer kiosk** link (`kiosk.php`,
 owned by Ariful) that opens in a new tab.
 
-**Kiosk identity:** a kiosk is anonymous and is not tied to a cashier account.
-The `KIOSK-01` label is the terminal name, not a per-launch counter; browser
-tabs on the same origin share the kiosk cookie/session token, so they show the
-same kiosk and cart. To label another physical terminal, open
-`kiosk.php?kiosk=KIOSK-02` in a fresh/private browser window (or set
-`kiosk_code` in `config/config.php`).
+**Kiosk session:** a kiosk is anonymous and is not tied to a cashier account.
+Browser tabs on the same origin share the kiosk cookie/session token, so they
+show the same cart. When the customer presses **Send to counter**, the kiosk
+shows the order number (for example `K-000002`); the customer shows that number
+to the cashier so the counter can match the right order.
 
 ---
 
