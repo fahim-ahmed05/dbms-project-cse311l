@@ -25,12 +25,25 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 
 ## Local setup
 
+### One-command setup (recommended)
+
+On Windows, from the project folder:
+
+1. Run `setup.cmd` once. It downloads XAMPP 8.2.12 into `xampp\` (inside the
+   project folder), extracts and configures it, links the project into XAMPP's
+   `htdocs`, creates `config/config.php`, and imports the demo databases.
+   The downloaded `xampp\` and `downloads\` folders are gitignored.
+2. Run `start.cmd` to start MySQL and Apache, then open the app in Chrome.
+
+Demo accounts: `admin`, `cashier1`, `manager1` - password `admin123`.
+
+### Manual setup
+
 1. Import the SQL files in order (see [sql/README.md](sql/README.md)):
    `pos_analytics_logs_db.sql` → `pos_store_db.sql` → `analytics_routines.sql` → `seed_data.sql`.
 2. Copy `config/config.example.php` to `config/config.php` and fill in your DB
-   credentials. **`config.php` is gitignored — never commit it.**
-3. Demo accounts: `admin`, `cashier1`, `manager1` — password `admin123`.
-4. Open `http://localhost/dbms-project-cse311l/login.php` in the browser
+   credentials. **`config.php` is gitignored - never commit it.**
+3. Open `http://localhost/dbms-project-cse311l/login.php` in the browser
    (adjust `base_url` in `config/config.php` if the folder name differs).
 
 ## Application modules
@@ -39,7 +52,7 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 | --- | --- | --- |
 | Login / logout / session, auth & role guard | `login.php`, `logout.php`, `includes/auth.php`, `includes/bootstrap.php` | Fahim |
 | Two-database PDO layer + admin status page | `includes/db.php`, `admin/db_status.php` | Fahim |
-| Admin account management (create / deactivate / delete) | `admin/users.php` | Fahim |
+| Admin account management (create / edit / deactivate / delete) | `admin/users.php`, `admin/user_edit.php` | Fahim |
 | Shared layout, styling, fonts & theme | `includes/layout/`, `assets/css/`, `assets/fonts/`, `assets/js/app.js`, `assets/js/theme.js` | Jubaer |
 | Products, suppliers, restock, low-stock alerts | `inventory/*.php` | Jubaer |
 | Sales reports & end-of-day archive | `reports/sales.php` | Jubaer |
@@ -53,6 +66,7 @@ receive a **403** page.
 
 ## What stays local
 
-`.gitignore` excludes `.temp/`, real credential files, `.env`, logs, local DB
+`.gitignore` excludes `.temp/`, the project-local `xampp/` and `downloads/`
+folders created by `setup.cmd`, real credential files, `.env`, logs, local DB
 dumps, scratch render output, and OS/IDE files. Commit the `.example` config,
 never the real one.

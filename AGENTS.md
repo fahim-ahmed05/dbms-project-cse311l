@@ -55,11 +55,13 @@ audit logs and sales reports.
 ### Git: what to commit
 
 **Commit:** `README.md`, `AGENTS.md`, `proposal.md`, `SCHEMA.md`, `.gitignore`,
-`config/config.example.php`, everything under `sql/` and `erd/`.
+`config/config.example.php`, `setup.cmd`, `start.cmd`, everything under `sql/`
+and `erd/`, and the application source files.
 
-**Never commit:** `.temp/` (and `temp/` / `tmp/`), `config/config.php` or any
-file containing real DB credentials, `.env`, `*.log`, local database dumps,
-OS/IDE files, or scratch render output. These are covered by `.gitignore`.
+**Never commit:** `.temp/` (and `temp/` / `tmp/`), `xampp/` or `downloads/`
+(created by `setup.cmd`), `config/config.php` or any file containing real DB
+credentials, `.env`, `*.log`, local database dumps, OS/IDE files, or scratch
+render output. These are covered by `.gitignore`.
 
 If you create a new credentials file with a different name, add it to
 `.gitignore` in the same commit.
@@ -187,8 +189,16 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
   `auth_record_event()` login auditing, idle + absolute session timeouts
 - `login.php`, `logout.php`, `index.php` role-aware dashboard
 - `admin/db_status.php` — admin-only two-schema health page
-- `admin/users.php` — admin-only account management (create, deactivate,
+- `admin/users.php` — admin-only account management (create, edit, deactivate,
   delete unlinked accounts)
+- `admin/user_edit.php` — admin-only account editing (details, role, active
+  status, optional password reset; protects self and the last active admin)
+- `setup.cmd` — one-time Windows setup: downloads and extracts project-local
+  XAMPP into `xampp/`, links the project into `htdocs`, creates
+  `config/config.php`, imports the demo databases (`xampp/` and `downloads/`
+  are gitignored)
+- `start.cmd` — starts the project-local MySQL and Apache services and opens
+  the app in Chrome
 - `tests/auth_db_tests.php`, `tests/http_security_tests.php`,
   `docs/TESTING_AUTH.md`
 
