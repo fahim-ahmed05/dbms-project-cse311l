@@ -19,16 +19,15 @@ $user = require_role($allowedRoles);
 $store = db_store();
 
 /**
- * One kiosk order with its kiosk code and confirming cashier.
+ * One kiosk order with its confirming cashier.
  */
 function process_load_order(PDO $store, int $orderId): ?array
 {
     $stmt = $store->prepare(
         'SELECT ko.id, ko.session_id, ko.order_no, ko.status, ko.created_at,
                 ko.submitted_at, ko.confirmed_at, ko.confirmed_by, ko.total_amount,
-                ks.kiosk_code, u.full_name AS cashier_name
+                u.full_name AS cashier_name
            FROM kiosk_orders ko
-           JOIN kiosk_sessions ks ON ks.id = ko.session_id
            LEFT JOIN users u ON u.id = ko.confirmed_by
           WHERE ko.id = ?
           LIMIT 1'
@@ -348,8 +347,7 @@ require __DIR__ . '/../includes/layout/header.php';
                 <span class="badge <?= e($statusInfo[1]) ?>"><?= e($statusInfo[0]) ?></span>
             </h2>
             <p>
-                Kiosk <span class="chip"><?= e($order['kiosk_code']) ?></span>
-                · Submitted <?= e(format_dt($order['submitted_at'])) ?>
+                Submitted <?= e(format_dt($order['submitted_at'])) ?>
                 · <?= count($items) ?> line<?= count($items) === 1 ? '' : 's' ?>
             </p>
         </div>
@@ -470,8 +468,6 @@ require __DIR__ . '/../includes/layout/header.php';
                     <dl class="process-meta">
                         <dt>Order</dt>
                         <dd><span class="queue-order-no"><?= e($order['order_no']) ?></span></dd>
-                        <dt>Kiosk</dt>
-                        <dd><?= e($order['kiosk_code']) ?></dd>
                         <dt>Lines</dt>
                         <dd><?= count($items) ?></dd>
                         <dt>Total</dt>
@@ -517,7 +513,7 @@ require __DIR__ . '/../includes/layout/header.php';
                     <div>
                         <h2>Receipt <span class="receipt-big"><?= e($receipt['trans_no']) ?></span></h2>
                         <p class="muted" style="font-size:12.5px">
-                            Order <?= e($order['order_no']) ?> · <?= e($order['kiosk_code']) ?>
+                            Order <?= e($order['order_no']) ?>
                             · Confirmed <?= e(format_dt($order['confirmed_at'], true)) ?>
                         </p>
                     </div>

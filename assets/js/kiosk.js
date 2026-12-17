@@ -180,7 +180,7 @@
         };
         var messages = {
             building: 'Review your cart, then send it to the counter when you are ready.',
-            submitted: 'Please pay at the counter. This screen will update when your order is confirmed.',
+            submitted: 'Please pay at the counter and show this order number. This screen will update when your order is confirmed.',
             confirmed: 'Payment received — please collect your items from the counter.',
             cancelled: 'This order was cancelled. Start a new order whenever you are ready.'
         };

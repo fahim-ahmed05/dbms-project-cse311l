@@ -50,7 +50,7 @@ if (input_string($_GET, 'format') === 'json') {
 
     try {
         $rows = db_store()->query(
-            'SELECT id, order_no, kiosk_code, submitted_at, total_amount, item_count, total_units
+            'SELECT id, order_no, submitted_at, total_amount, item_count, total_units
                FROM vw_kiosk_pending_orders
               ORDER BY submitted_at ASC, id ASC'
         )->fetchAll();
@@ -73,7 +73,6 @@ if (input_string($_GET, 'format') === 'json') {
             $orders[] = [
                 'id'            => (int)$row['id'],
                 'order_no'      => (string)$row['order_no'],
-                'kiosk_code'    => (string)$row['kiosk_code'],
                 'submitted_at'  => (string)$row['submitted_at'],
                 'submitted_time' => date('H:i', $submittedTs),
                 'wait_seconds'  => $waitSeconds,
@@ -110,7 +109,7 @@ $user = require_role($allowedRoles);
 $store = db_store();
 
 $pending = $store->query(
-    'SELECT id, order_no, kiosk_code, submitted_at, total_amount, item_count, total_units
+    'SELECT id, order_no, submitted_at, total_amount, item_count, total_units
        FROM vw_kiosk_pending_orders
       ORDER BY submitted_at ASC, id ASC'
 )->fetchAll();
@@ -186,7 +185,6 @@ require __DIR__ . '/../includes/layout/header.php';
             <thead>
                 <tr>
                     <th>Order</th>
-                    <th>Kiosk</th>
                     <th>Submitted</th>
                     <th>Waiting</th>
                     <th class="num">Lines</th>
@@ -198,7 +196,7 @@ require __DIR__ . '/../includes/layout/header.php';
             <tbody id="queueBody">
             <?php if (!$pending): ?>
                 <tr id="queueEmptyRow">
-                    <td colspan="8" class="queue-empty">
+                    <td colspan="7" class="queue-empty">
                         No kiosk orders are waiting right now. New submissions will appear here automatically.
                     </td>
                 </tr>
@@ -211,7 +209,6 @@ require __DIR__ . '/../includes/layout/header.php';
                     ?>
                     <tr>
                         <td><span class="queue-order-no"><?= e($row['order_no']) ?></span></td>
-                        <td><span class="chip"><?= e($row['kiosk_code']) ?></span></td>
                         <td class="nowrap"><?= e(format_dt($row['submitted_at'])) ?></td>
                         <td><span class="badge <?= $isLate ? 'badge-danger' : 'badge-warning' ?>"><?= e($waitLabel) ?></span></td>
                         <td class="num"><?= (int)$row['item_count'] ?></td>

@@ -120,20 +120,6 @@ button {
     gap: 14px;
 }
 
-.kiosk-code {
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: var(--k-primary-tint);
-    color: var(--k-primary-dark);
-    border: 1px solid #99f6e4;
-    font-family: "Cascadia Mono", Consolas, monospace;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-
 .kiosk-staff-link {
     color: var(--k-muted);
     font-size: 12.5px;
@@ -509,7 +495,8 @@ button {
 
 .kiosk-order-state strong {
     font-family: "Cascadia Mono", Consolas, monospace;
-    font-size: 14px;
+    font-size: 20px;
+    letter-spacing: 0.02em;
 }
 
 .kiosk-order-state p {

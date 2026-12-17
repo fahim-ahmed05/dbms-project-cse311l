@@ -75,7 +75,6 @@ $configJson = json_encode(
         </span>
     </div>
     <div class="kiosk-topbar-side">
-        <span class="kiosk-code"><?= e($session['kiosk_code'] ?? 'KIOSK-01') ?></span>
         <a class="kiosk-staff-link" href="<?= e(base_url('login.php')) ?>">Staff sign in</a>
     </div>
 </header>
@@ -205,7 +204,7 @@ $configJson = json_encode(
             </button>
 
             <p class="kiosk-cart-hint">
-                Stock is checked again at the counter. Your cart does not change inventory.
+                After sending, show your order number at the counter. Your cart does not change inventory.
             </p>
         </aside>
     </main>

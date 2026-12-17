@@ -88,26 +88,9 @@ function kiosk_set_token_cookie(string $token): void
 }
 
 /**
- * Which physical kiosk is this? `?kiosk=KIOSK-02` on first load, otherwise the
- * configured default.
- */
-function kiosk_code_from_request(): string
-{
-    $requested = strtoupper(trim((string)($_GET['kiosk'] ?? $_POST['kiosk_code'] ?? '')));
-    if (preg_match('/^[A-Z0-9-]{3,20}$/', $requested) === 1) {
-        return $requested;
-    }
-
-    $config = function_exists('app_config') ? app_config() : [];
-    $configured = strtoupper(trim((string)($config['kiosk_code'] ?? '')));
-
-    return preg_match('/^[A-Z0-9-]{3,20}$/', $configured) === 1 ? $configured : 'KIOSK-01';
-}
-
-/**
  * Resume the browser's active kiosk session, or create a fresh anonymous one.
  *
- * @return array{id:int,kiosk_code:string,session_token:string,created_at:string,expires_at:?string,status:string}
+ * @return array{id:int,session_token:string,created_at:string,expires_at:?string,status:string}
  */
 function kiosk_session(bool $create = true): ?array
 {
@@ -116,7 +99,7 @@ function kiosk_session(bool $create = true): ?array
 
     if ($token !== '') {
         $stmt = $store->prepare(
-            "SELECT id, kiosk_code, session_token, created_at, expires_at, status
+            "SELECT id, session_token, created_at, expires_at, status
                FROM kiosk_sessions
               WHERE session_token = ?
                 AND status = 'active'
@@ -138,18 +121,17 @@ function kiosk_session(bool $create = true): ?array
     }
 
     $token = bin2hex(random_bytes(32));
-    $kioskCode = kiosk_code_from_request();
     $expiresAt = date('Y-m-d H:i:s', time() + KIOSK_SESSION_LIFETIME);
 
     $store->prepare(
-        'INSERT INTO kiosk_sessions (kiosk_code, session_token, expires_at, status)
-         VALUES (?, ?, ?, ?)'
-    )->execute([$kioskCode, $token, $expiresAt, 'active']);
+        'INSERT INTO kiosk_sessions (session_token, expires_at, status)
+         VALUES (?, ?, ?)'
+    )->execute([$token, $expiresAt, 'active']);
 
     kiosk_set_token_cookie($token);
 
     $stmt = $store->prepare(
-        'SELECT id, kiosk_code, session_token, created_at, expires_at, status
+        'SELECT id, session_token, created_at, expires_at, status
            FROM kiosk_sessions WHERE id = ? LIMIT 1'
     );
     $stmt->execute([(int)$store->lastInsertId()]);
@@ -531,7 +513,6 @@ function kiosk_cart_payload(?array $order, array $items, array $session): array
     return [
         'session' => [
             'id'    => (int)$session['id'],
-            'code'  => (string)$session['kiosk_code'],
             'token' => (string)$session['session_token'],
         ],
         'order' => $order === null ? null : [

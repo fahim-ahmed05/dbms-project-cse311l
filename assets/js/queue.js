@@ -49,13 +49,6 @@
         orderCell.appendChild(orderNo);
         row.appendChild(orderCell);
 
-        var kioskCell = document.createElement('td');
-        var chip = document.createElement('span');
-        chip.className = 'chip';
-        chip.textContent = order.kiosk_code;
-        kioskCell.appendChild(chip);
-        row.appendChild(kioskCell);
-
         row.appendChild(makeCell(order.submitted_time, 'nowrap'));
 
         var waitCell = document.createElement('td');
@@ -91,7 +84,7 @@
         var row = document.createElement('tr');
         row.id = 'queueEmptyRow';
         var cell = document.createElement('td');
-        cell.colSpan = 8;
+        cell.colSpan = 7;
         cell.className = 'queue-empty';
         cell.textContent = 'No kiosk orders are waiting right now. New submissions will appear here automatically.';
         row.appendChild(cell);
