@@ -39,7 +39,7 @@ To confirm: `SHOW DATABASES;` and check that both databases and 12 tables exist.
 -- 1. Low-stock view should list "Potato Chips 90g" from the seed data.
 SELECT * FROM pos_store_db.vw_low_stock;
 
--- 2. Counter queue should contain order K-000002 (customer Nusrat).
+-- 2. Counter queue should contain order K-000002.
 SELECT * FROM pos_store_db.vw_kiosk_pending_orders;
 
 -- 3. Confirm the kiosk order. Stock drops by 3 juices + 1 notebook,

@@ -175,7 +175,6 @@ $configJson = json_encode(
             <div class="kiosk-order-state" id="orderState" hidden>
                 <span class="kiosk-state-pill" id="orderStatePill">Building</span>
                 <strong id="orderNumber"></strong>
-                <span class="kiosk-order-name" id="orderCustomer" hidden></span>
                 <p id="orderStateText"></p>
             </div>
 
@@ -197,16 +196,6 @@ $configJson = json_encode(
                     <strong id="cartTotal">৳0.00</strong>
                 </div>
             </div>
-
-            <label class="kiosk-reference" for="customerName">
-                <span class="kiosk-reference-label">Your name for the counter</span>
-                <input type="text" id="customerName" maxlength="60"
-                       placeholder="e.g. Rahim / blue shirt" autocomplete="name"
-                       aria-describedby="customerNameHint">
-                <span class="kiosk-reference-hint" id="customerNameHint">
-                    The cashier will call this name with your order number.
-                </span>
-            </label>
 
             <button class="kiosk-btn kiosk-btn-primary kiosk-send" id="submitBtn" type="button" disabled>
                 Send to counter

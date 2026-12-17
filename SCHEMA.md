@@ -33,7 +33,7 @@ KIOSK_SESSIONS(<u>id</u>, kiosk_code, session_token UQ,
                status ∈ {active, closed}
 
 KIOSK_ORDERS(<u>id</u>, session_id FK → KIOSK_SESSIONS.id, order_no UQ,
-             customer_name, status, created_at, submitted_at, confirmed_at,
+             status, created_at, submitted_at, confirmed_at,
              confirmed_by FK → USERS.id, total_amount)
              status ∈ {building, submitted, confirmed, cancelled}
 
@@ -99,7 +99,7 @@ DAILY_SALES_ARCHIVAL(<u>id</u>, sales_date UQ, total_transactions,
 | --- | --- |
 | `vw_low_stock` | `PRODUCTS ⋈ SUPPLIERS` where `is_active = 1 AND stock_qty <= min_stock_alert` |
 | `vw_kiosk_catalog` | `PRODUCTS ⋈ CATEGORIES` where `is_active = 1 AND stock_qty > 0`; projects only `id, sku, name, description, price, category_name` |
-| `vw_kiosk_pending_orders` | `KIOSK_ORDERS ⋈ KIOSK_SESSIONS ⋈ KIOSK_ORDER_ITEMS` where `status = 'submitted'`, grouped by order; includes `customer_name` for the counter |
+| `vw_kiosk_pending_orders` | `KIOSK_ORDERS ⋈ KIOSK_SESSIONS ⋈ KIOSK_ORDER_ITEMS` where `status = 'submitted'`, grouped by order |
 | `vw_daily_sales` | `TRANSACTIONS` grouped by `DATE(trans_date)` where `status = 'completed'` |
 | `vw_top_selling_products` | `TRANSACTION_ITEMS ⋈ PRODUCTS ⋈ TRANSACTIONS` grouped by product, top 5 by units sold |
 

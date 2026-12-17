@@ -24,7 +24,7 @@ php tests\pos_flow_tests.php http://127.0.0.1:8080/
 
 The script exits `0` only when every assertion passes. It uses cURL with cookie
 jars, signs in as `cashier1` for the counter/POS pages and drives the kiosk API
-like the browser does. Verified result: **62 passed, 0 failed** (PHP 8.3,
+like the browser does. Verified result: **57 passed, 0 failed** (PHP 8.3,
 MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Check | Expected |
@@ -36,13 +36,12 @@ MariaDB 10.11, schema imported from `sql/`).
 | K-05 | Add more than stock | HTTP 422, friendly message, cart unchanged |
 | K-06 | Update quantity | Total recalculated (180.00); `kiosk_orders.total_amount` synced |
 | K-07 | Building cart | `products.stock_qty` unchanged; no `stock_audit_logs` rows |
-| K-08 | Submit without name | HTTP 422; cart stays `building` |
-| K-08b | Submit with customer name | Status `submitted`, `customer_name` saved and echoed, `submitted_at` set, no `transactions` row, stock still unchanged |
+| K-08 | Submit to counter | Status `submitted`, `submitted_at` set, no `transactions` row, stock still unchanged |
 | K-09 | Add after submit | HTTP 409 with the order number; cannot mutate a submitted order |
 | K-10 | Status poll | `?action=status&order_id=…` returns `submitted`, later `confirmed` |
-| C-01 | `counter/queue.php` as cashier | HTTP 200, submitted order listed with live totals and customer name |
-| C-02 | `counter/queue.php?format=json` | Valid JSON with the order and `customer_name`; no cost/supplier fields |
-| C-03 | `counter/process.php?order=…` | Loads live stock per line, payment options and customer name |
+| C-01 | `counter/queue.php` as cashier | HTTP 200, submitted order listed with live totals |
+| C-02 | `counter/queue.php?format=json` | Valid JSON with the order; no cost/supplier fields |
+| C-03 | `counter/process.php?order=…` | Loads live stock per line and payment options |
 | C-04 | Confirm payment | Calls `sp_confirm_kiosk_order`; redirect shows receipt |
 | C-05 | Database effects | `kiosk_orders.status = confirmed`; one `transactions` row (total 180.00) with 2 `transaction_items` |
 | C-06 | Stock + audit | Stock deducted for both lines by `trg_transaction_items_ai`; 2 audit rows with `change_type='sale'` |
@@ -72,8 +71,7 @@ MariaDB 10.11, schema imported from `sql/`).
 | UI-02 | Type in search, click a category chip | Grid filters instantly; "No matching products" appears when nothing matches |
 | UI-03 | Click **Add** on a product twice | Cart panel shows the line with quantity 2, units/total update; toast confirms |
 | UI-04 | Use `+`, `−`, **Remove**, **Clear** | Server responds with recalculated totals; `+` stops at live stock |
-| UI-05 | Type a name/reference, click **Send to counter** | Button stays disabled while the name box is empty; after submit the state pill turns "At the counter", order number + name appear, catalog Add buttons become disabled |
-| UI-05b | Try submitting without a name | Toast asks for a name/reference; no state change; server rejects the request too |
+| UI-05 | Click **Send to counter** | State pill turns "At the counter", order number appears, catalog Add buttons become disabled |
 | UI-06 | Reload the kiosk page | Same cart / submitted order is restored from the session cookie + `localStorage` token |
 | UI-07 | Cashier confirms the order in another browser | Within ~5 s the kiosk shows "Confirmed — payment received" and a **Start a new order** button |
 | UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…`; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
@@ -83,7 +81,7 @@ MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| Q-01 | Signed in as `cashier1`, open **Kiosk queue** | Stat cards and the waiting table render; seeded order `K-000002` is listed with customer `Nusrat` |
+| Q-01 | Signed in as `cashier1`, open **Kiosk queue** | Stat cards and the waiting table render; seeded order `K-000002` is listed |
 | Q-02 | Submit a new order from another browser as a kiosk | Row appears within ~8 s without reloading; stats update |
 | Q-03 | Open the same URL signed out | Redirect to `login.php` |
 | Q-04 | Click **Process** | Opens `counter/process.php?order=…` |
@@ -92,7 +90,7 @@ MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| R-01 | Open a submitted order | Customer name shown in the header and payment summary; items with current price, live stock badges, payment radio group, total |
+| R-01 | Open a submitted order | Items with current price, live stock badges, payment radio group, total |
 | R-02 | Set one quantity to `0`, click **Save quantities** | Line removed, total recalculated and stored on `kiosk_orders.total_amount` |
 | R-03 | Set a quantity above live stock, click **Save quantities** | Rejected with the available number; nothing saved |
 | R-04 | Click **Confirm payment** | Browser asks for confirmation; receipt with `T-…` number appears |

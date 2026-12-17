@@ -24,9 +24,9 @@ $store = db_store();
 function process_load_order(PDO $store, int $orderId): ?array
 {
     $stmt = $store->prepare(
-        'SELECT ko.id, ko.session_id, ko.order_no, ko.customer_name, ko.status,
-                ko.created_at, ko.submitted_at, ko.confirmed_at, ko.confirmed_by,
-                ko.total_amount, ks.kiosk_code, u.full_name AS cashier_name
+        'SELECT ko.id, ko.session_id, ko.order_no, ko.status, ko.created_at,
+                ko.submitted_at, ko.confirmed_at, ko.confirmed_by, ko.total_amount,
+                ks.kiosk_code, u.full_name AS cashier_name
            FROM kiosk_orders ko
            JOIN kiosk_sessions ks ON ks.id = ko.session_id
            LEFT JOIN users u ON u.id = ko.confirmed_by
@@ -330,9 +330,6 @@ $statusLabels = [
     'cancelled' => ['Cancelled', 'badge-danger'],
 ];
 $statusInfo = $statusLabels[$order['status']] ?? [$order['status'], 'badge-muted'];
-$customerLabel = trim((string)($order['customer_name'] ?? '')) !== ''
-    ? (string)$order['customer_name']
-    : 'Walk-in customer';
 
 $page_title = 'Order ' . $order['order_no'];
 $page_subtitle = 'Review live stock, adjust short items if needed, then confirm payment.';
@@ -351,8 +348,7 @@ require __DIR__ . '/../includes/layout/header.php';
                 <span class="badge <?= e($statusInfo[1]) ?>"><?= e($statusInfo[0]) ?></span>
             </h2>
             <p>
-                Customer <strong><?= e($customerLabel) ?></strong>
-                · Kiosk <span class="chip"><?= e($order['kiosk_code']) ?></span>
+                Kiosk <span class="chip"><?= e($order['kiosk_code']) ?></span>
                 · Submitted <?= e(format_dt($order['submitted_at'])) ?>
                 · <?= count($items) ?> line<?= count($items) === 1 ? '' : 's' ?>
             </p>
@@ -474,8 +470,6 @@ require __DIR__ . '/../includes/layout/header.php';
                     <dl class="process-meta">
                         <dt>Order</dt>
                         <dd><span class="queue-order-no"><?= e($order['order_no']) ?></span></dd>
-                        <dt>Customer</dt>
-                        <dd><strong><?= e($customerLabel) ?></strong></dd>
                         <dt>Kiosk</dt>
                         <dd><?= e($order['kiosk_code']) ?></dd>
                         <dt>Lines</dt>
@@ -523,8 +517,7 @@ require __DIR__ . '/../includes/layout/header.php';
                     <div>
                         <h2>Receipt <span class="receipt-big"><?= e($receipt['trans_no']) ?></span></h2>
                         <p class="muted" style="font-size:12.5px">
-                            Customer <?= e($customerLabel) ?> · Order <?= e($order['order_no']) ?>
-                            · <?= e($order['kiosk_code']) ?>
+                            Order <?= e($order['order_no']) ?> · <?= e($order['kiosk_code']) ?>
                             · Confirmed <?= e(format_dt($order['confirmed_at'], true)) ?>
                         </p>
                     </div>

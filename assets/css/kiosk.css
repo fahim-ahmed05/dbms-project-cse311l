@@ -517,12 +517,6 @@ button {
     color: var(--k-muted);
 }
 
-.kiosk-order-name {
-    font-size: 12.5px;
-    font-weight: 650;
-    color: var(--k-text-2);
-}
-
 .kiosk-state-pill {
     align-self: flex-start;
     padding: 3px 9px;
@@ -712,46 +706,6 @@ button {
     line-height: 1.45;
     color: var(--k-muted);
     text-align: center;
-}
-
-.kiosk-reference {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.kiosk-reference-label {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--k-text-2);
-}
-
-.kiosk-reference input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--k-border-strong);
-    border-radius: var(--k-radius-sm);
-    background: var(--k-surface);
-    color: var(--k-text);
-    font: inherit;
-    font-size: 14px;
-}
-
-.kiosk-reference input:focus {
-    outline: 3px solid rgba(15, 118, 110, 0.18);
-    border-color: var(--k-primary);
-}
-
-.kiosk-reference input:disabled {
-    background: var(--k-surface-2);
-    color: var(--k-text-2);
-    opacity: 1;
-}
-
-.kiosk-reference-hint {
-    font-size: 11.5px;
-    line-height: 1.4;
-    color: var(--k-muted);
 }
 
 /* ---------------------------------------------------------------------

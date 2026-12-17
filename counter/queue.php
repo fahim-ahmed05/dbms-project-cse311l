@@ -50,7 +50,7 @@ if (input_string($_GET, 'format') === 'json') {
 
     try {
         $rows = db_store()->query(
-            'SELECT id, order_no, customer_name, kiosk_code, submitted_at, total_amount, item_count, total_units
+            'SELECT id, order_no, kiosk_code, submitted_at, total_amount, item_count, total_units
                FROM vw_kiosk_pending_orders
               ORDER BY submitted_at ASC, id ASC'
         )->fetchAll();
@@ -73,7 +73,6 @@ if (input_string($_GET, 'format') === 'json') {
             $orders[] = [
                 'id'            => (int)$row['id'],
                 'order_no'      => (string)$row['order_no'],
-                'customer_name' => (string)($row['customer_name'] ?? ''),
                 'kiosk_code'    => (string)$row['kiosk_code'],
                 'submitted_at'  => (string)$row['submitted_at'],
                 'submitted_time' => date('H:i', $submittedTs),
@@ -111,7 +110,7 @@ $user = require_role($allowedRoles);
 $store = db_store();
 
 $pending = $store->query(
-    'SELECT id, order_no, customer_name, kiosk_code, submitted_at, total_amount, item_count, total_units
+    'SELECT id, order_no, kiosk_code, submitted_at, total_amount, item_count, total_units
        FROM vw_kiosk_pending_orders
       ORDER BY submitted_at ASC, id ASC'
 )->fetchAll();
@@ -128,7 +127,7 @@ foreach ($pending as $index => $row) {
 }
 
 $confirmedToday = $store->query(
-    "SELECT ko.id, ko.order_no, ko.customer_name, ko.confirmed_at, ko.total_amount,
+    "SELECT ko.id, ko.order_no, ko.confirmed_at, ko.total_amount,
             t.trans_no, u.full_name AS cashier_name
        FROM kiosk_orders ko
        LEFT JOIN transactions t ON t.kiosk_order_id = ko.id
@@ -187,7 +186,6 @@ require __DIR__ . '/../includes/layout/header.php';
             <thead>
                 <tr>
                     <th>Order</th>
-                    <th>Customer</th>
                     <th>Kiosk</th>
                     <th>Submitted</th>
                     <th>Waiting</th>
@@ -200,7 +198,7 @@ require __DIR__ . '/../includes/layout/header.php';
             <tbody id="queueBody">
             <?php if (!$pending): ?>
                 <tr id="queueEmptyRow">
-                    <td colspan="9" class="queue-empty">
+                    <td colspan="8" class="queue-empty">
                         No kiosk orders are waiting right now. New submissions will appear here automatically.
                     </td>
                 </tr>
@@ -210,13 +208,9 @@ require __DIR__ . '/../includes/layout/header.php';
                     $wait = $ts !== false ? max(0, $now - $ts) : 0;
                     $waitLabel = queue_wait_label($wait);
                     $isLate = $wait >= 300;
-                    $customerLabel = trim((string)($row['customer_name'] ?? '')) !== ''
-                        ? (string)$row['customer_name']
-                        : 'Walk-in customer';
                     ?>
                     <tr>
                         <td><span class="queue-order-no"><?= e($row['order_no']) ?></span></td>
-                        <td><span class="cell-main"><?= e($customerLabel) ?></span></td>
                         <td><span class="chip"><?= e($row['kiosk_code']) ?></span></td>
                         <td class="nowrap"><?= e(format_dt($row['submitted_at'])) ?></td>
                         <td><span class="badge <?= $isLate ? 'badge-danger' : 'badge-warning' ?>"><?= e($waitLabel) ?></span></td>
@@ -254,7 +248,6 @@ require __DIR__ . '/../includes/layout/header.php';
                 <thead>
                     <tr>
                         <th>Order</th>
-                        <th>Customer</th>
                         <th>Receipt</th>
                         <th>Confirmed by</th>
                         <th>Confirmed at</th>
@@ -263,14 +256,9 @@ require __DIR__ . '/../includes/layout/header.php';
                     </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($confirmedToday as $row):
-                    $customerLabel = trim((string)($row['customer_name'] ?? '')) !== ''
-                        ? (string)$row['customer_name']
-                        : 'Walk-in customer';
-                    ?>
+                <?php foreach ($confirmedToday as $row): ?>
                     <tr>
                         <td><span class="queue-order-no"><?= e($row['order_no']) ?></span></td>
-                        <td><span class="cell-main"><?= e($customerLabel) ?></span></td>
                         <td><span class="chip"><?= e($row['trans_no'] ?? '—') ?></span></td>
                         <td><?= e($row['cashier_name'] ?? '—') ?></td>
                         <td class="nowrap"><?= e(format_dt($row['confirmed_at'])) ?></td>

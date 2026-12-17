@@ -215,18 +215,11 @@ The sidebar also contains a public **Open customer kiosk** link (`kiosk.php`,
 owned by Ariful) that opens in a new tab.
 
 **Kiosk identity:** a kiosk is anonymous and is not tied to a cashier account.
-The `KIOSK-01` label is only the terminal name; cashiers identify the right
-customer by the **order number plus the name/reference** the customer types in
-the cart (`kiosk_orders.customer_name`). Browser tabs on the same origin share
-the kiosk cookie/session token, so they show the same kiosk and cart. To label
-another physical terminal, open `kiosk.php?kiosk=KIOSK-02` in a fresh/private
-browser window (or set `kiosk_code` in `config/config.php`).
-
-**Kiosk customer reference:** in the cart panel the customer enters a short
-name or description (for example `Rahim` or `blue shirt`) before pressing
-**Send to counter**. The queue, order processing page and receipt show it next
-to `K-00000x`, so the cashier can call the correct person even when several
-kiosks are busy.
+The `KIOSK-01` label is the terminal name, not a per-launch counter; browser
+tabs on the same origin share the kiosk cookie/session token, so they show the
+same kiosk and cart. To label another physical terminal, open
+`kiosk.php?kiosk=KIOSK-02` in a fresh/private browser window (or set
+`kiosk_code` in `config/config.php`).
 
 ---
 

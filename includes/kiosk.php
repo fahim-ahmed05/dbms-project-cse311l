@@ -28,9 +28,6 @@ const KIOSK_SESSION_LIFETIME = 7200;
 /** Largest quantity a customer may put on a single line. */
 const KIOSK_MAX_LINE_QTY = 99;
 
-/** Longest customer name / reference the cashier queue accepts. */
-const KIOSK_MAX_NAME_LEN = 60;
-
 /**
  * A user-facing kiosk problem. The message is safe to show on screen.
  */
@@ -58,43 +55,6 @@ function kiosk_normalize_token($value): string
  * Kiosk token sent by this browser: header first (localStorage mirror), then
  * the HttpOnly cookie.
  */
-/**
- * Clean the customer name / reference typed on the kiosk. HTML is escaped when
- * shown; this only trims and collapses repeated whitespace.
- *
- * @param mixed $value
- */
-function kiosk_clean_customer_name($value): string
-{
-    if (!is_string($value)) {
-        return '';
-    }
-
-    $trimmed = trim($value);
-    $collapsed = preg_replace('/\s+/u', ' ', $trimmed);
-
-    return is_string($collapsed) ? $collapsed : $trimmed;
-}
-
-/**
- * Let the cashier find the right customer in the queue. Required before the
- * customer sends the cart to the counter.
- */
-function kiosk_valid_customer_name(string $value): string
-{
-    $name = kiosk_clean_customer_name($value);
-    if ($name === '') {
-        throw new KioskError('Enter your name or a short reference (for example "Rahim" or "blue shirt") so the cashier can find your order.');
-    }
-
-    $length = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
-    if ($length > KIOSK_MAX_NAME_LEN) {
-        throw new KioskError('Keep your name or reference to ' . KIOSK_MAX_NAME_LEN . ' characters or fewer.');
-    }
-
-    return $name;
-}
-
 function kiosk_token_from_request(): string
 {
     foreach ([$_SERVER['HTTP_X_KIOSK_TOKEN'] ?? '', $_COOKIE[KIOSK_COOKIE_NAME] ?? ''] as $candidate) {
@@ -203,8 +163,8 @@ function kiosk_session(bool $create = true): ?array
 function kiosk_order_by_id(int $orderId): ?array
 {
     $stmt = db_store()->prepare(
-        'SELECT id, session_id, order_no, customer_name, status, created_at,
-                submitted_at, confirmed_at, confirmed_by, total_amount
+        'SELECT id, session_id, order_no, status, created_at, submitted_at,
+                confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders WHERE id = ? LIMIT 1'
     );
     $stmt->execute([$orderId]);
@@ -218,8 +178,8 @@ function kiosk_order_by_id(int $orderId): ?array
 function kiosk_current_order(int $sessionId, bool $create = false): ?array
 {
     $stmt = db_store()->prepare(
-        "SELECT id, session_id, order_no, customer_name, status, created_at,
-                submitted_at, confirmed_at, confirmed_by, total_amount
+        "SELECT id, session_id, order_no, status, created_at, submitted_at,
+                confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
           WHERE session_id = ? AND status = 'building'
           ORDER BY id DESC
@@ -242,8 +202,8 @@ function kiosk_current_order(int $sessionId, bool $create = false): ?array
 function kiosk_latest_order(int $sessionId): ?array
 {
     $stmt = db_store()->prepare(
-        'SELECT id, session_id, order_no, customer_name, status, created_at,
-                submitted_at, confirmed_at, confirmed_by, total_amount
+        'SELECT id, session_id, order_no, status, created_at, submitted_at,
+                confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
           WHERE session_id = ?
           ORDER BY id DESC
@@ -260,8 +220,8 @@ function kiosk_latest_order(int $sessionId): ?array
 function kiosk_order_for_session(int $orderId, int $sessionId): ?array
 {
     $stmt = db_store()->prepare(
-        'SELECT id, session_id, order_no, customer_name, status, created_at,
-                submitted_at, confirmed_at, confirmed_by, total_amount
+        'SELECT id, session_id, order_no, status, created_at, submitted_at,
+                confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
           WHERE id = ? AND session_id = ?
           LIMIT 1'
@@ -478,7 +438,7 @@ function kiosk_clear_cart(int $orderId): void
  * Stock is still untouched: the procedure only assigns the order number and
  * flips the status to `submitted` (AGENTS.md §5 rule 1).
  */
-function kiosk_submit_order(int $orderId, int $sessionId, string $customerName): array
+function kiosk_submit_order(int $orderId, int $sessionId): array
 {
     $order = kiosk_order_for_session($orderId, $sessionId);
     if ($order === null) {
@@ -493,15 +453,8 @@ function kiosk_submit_order(int $orderId, int $sessionId, string $customerName):
         throw new KioskError('Add at least one item before sending your order.');
     }
 
-    $customerName = kiosk_valid_customer_name($customerName);
-
-    // Save the counter reference and refresh the price snapshot from the
-    // database, then re-read the lines.
-    db_transaction(static function (PDO $pdo) use ($orderId, $customerName): void {
-        $pdo->prepare(
-            'UPDATE kiosk_orders SET customer_name = ? WHERE id = ?'
-        )->execute([$customerName, $orderId]);
-
+    // Refresh the price snapshot from the database, then re-read the lines.
+    db_transaction(static function (PDO $pdo) use ($orderId): void {
         $pdo->prepare(
             'UPDATE kiosk_order_items koi
                JOIN products p ON p.id = koi.product_id
@@ -582,10 +535,9 @@ function kiosk_cart_payload(?array $order, array $items, array $session): array
             'token' => (string)$session['session_token'],
         ],
         'order' => $order === null ? null : [
-            'id'            => (int)$order['id'],
-            'order_no'      => (string)$order['order_no'],
-            'customer_name' => (string)($order['customer_name'] ?? ''),
-            'status'        => (string)$order['status'],
+            'id'           => (int)$order['id'],
+            'order_no'     => (string)$order['order_no'],
+            'status'       => (string)$order['status'],
             'created_at'   => $order['created_at'],
             'submitted_at' => $order['submitted_at'],
             'confirmed_at' => $order['confirmed_at'],

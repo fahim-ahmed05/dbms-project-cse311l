@@ -47,9 +47,9 @@ INSERT INTO kiosk_sessions (id, kiosk_code, session_token, expires_at) VALUES
 -- Order 1: still being built by a customer.
 -- Order 2: submitted and waiting at the counter (use this for the demo).
 INSERT INTO kiosk_orders
- (id, session_id, order_no, customer_name, status, submitted_at, total_amount) VALUES
- (1, 1, 'K-000001', 'Rahim', 'building',  NULL, 80.00),
- (2, 2, 'K-000002', 'Nusrat', 'submitted', NOW(), 225.00);
+ (id, session_id, order_no, status, submitted_at, total_amount) VALUES
+ (1, 1, 'K-000001', 'building',  NULL, 80.00),
+ (2, 2, 'K-000002', 'submitted', NOW(), 225.00);
 
 INSERT INTO kiosk_order_items (order_id, product_id, quantity, unit_price) VALUES
  (1, 1, 2, 20.00),
