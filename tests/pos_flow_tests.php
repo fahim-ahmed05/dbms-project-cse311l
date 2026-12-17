@@ -218,8 +218,8 @@ check('no transaction created on submit', (int)scalar('SELECT COUNT(*) FROM tran
 $addAfterSubmit = api($kioskCookie, $cfg, 'add', ['product_id' => 2, 'quantity' => 1]);
 check('cannot add to submitted order', $addAfterSubmit['code'] === 409, $addAfterSubmit['body']);
 
-$status = api($kioskCookie, $cfg, 'status', ['order_id' => $orderId], 'GET');
-check('status poll shows submitted', $status['code'] === 200 && ($status['json']['order']['status'] ?? '') === 'submitted');
+$snapshot = api($kioskCookie, $cfg, 'cart', [], 'GET');
+check('kiosk snapshot keeps submitted order', $snapshot['code'] === 200 && ($snapshot['json']['order']['status'] ?? '') === 'submitted');
 
 // ---------------------------------------------------------------------
 // 4. Cashier queue
@@ -268,9 +268,14 @@ $auditAfter = (int)scalar('SELECT COUNT(*) FROM pos_analytics_logs_db.stock_audi
 check('audit log written for both sale lines', $auditAfter === $auditBefore + 2, "before=$auditBefore after=$auditAfter");
 check('audit rows reference the sale', (int)scalar("SELECT COUNT(*) FROM pos_analytics_logs_db.stock_audit_logs WHERE change_type='sale' AND reference_type='sale' AND reference_id = ?", [$transId]) === 2);
 
-$kioskStatus = api($kioskCookie, $cfg, 'status', ['order_id' => $orderId], 'GET');
-check('kiosk poll sees confirmed', $kioskStatus['code'] === 200 && ($kioskStatus['json']['order']['status'] ?? '') === 'confirmed');
-check('kiosk confirmed HTML has receipt status', strpos($kioskStatus['body'], 'confirmed') !== false);
+$finished = api($kioskCookie, $cfg, 'cart', [], 'GET');
+check(
+    'confirmed order no longer locks kiosk cart',
+    $finished['code'] === 200
+        && array_key_exists('order', $finished['json'] ?? [])
+        && $finished['json']['order'] === null
+        && count($finished['json']['items'] ?? []) === 0
+);
 
 // Double confirmation must fail (procedure locks / checks status)
 $proc2 = http($cashierCookie, 'GET', $base . 'counter/process.php?order=' . $orderId);
@@ -380,13 +385,19 @@ check('POS checkout without CSRF rejected', (int)scalar('SELECT COUNT(*) FROM tr
 $cashierInventory = http($cashierCookie, 'GET', $base . 'inventory/products.php');
 check('cashier blocked from inventory (403)', $cashierInventory['code'] === 403);
 
-// Kiosk API ownership check: another kiosk session cannot read this order
+// Kiosk API ownership check: another kiosk session cannot edit this cart.
 $otherCookie = $tmp . '/e2e_kiosk2.cookies';
 @unlink($otherCookie);
 $otherPage = http($otherCookie, 'GET', $base . 'kiosk.php');
 $otherCfg = kiosk_cfg($otherPage['body']);
-$steal = api($otherCookie, $otherCfg, 'status', ['order_id' => $orderId], 'GET');
-check('kiosk cannot read another session order', $steal['code'] === 404, $steal['body']);
+api($kioskCookie, $cfg, 'new_cart');
+$ownerAdd = api($kioskCookie, $cfg, 'add', ['product_id' => 1, 'quantity' => 1]);
+$ownerItemId = (int)($ownerAdd['json']['items'][0]['id'] ?? 0);
+$steal = api($otherCookie, $otherCfg, 'update', ['item_id' => $ownerItemId, 'quantity' => 5]);
+$ownerQty = $ownerItemId > 0
+    ? (int)scalar('SELECT quantity FROM kiosk_order_items WHERE id = ?', [$ownerItemId])
+    : 0;
+check('other kiosk cannot edit this cart item', $ownerItemId > 0 && $steal['code'] === 409 && $ownerQty === 1, $steal['body']);
 
 echo "\nRESULT: $pass passed, $fail failed\n";
 exit($fail > 0 ? 1 : 0);

@@ -17,7 +17,7 @@
     height: 8px;
     border-radius: 50%;
     background: var(--success);
-    box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.14);
+    box-shadow: 0 0 0 4px var(--success-soft);
 }
 
 .queue-order-no {
@@ -42,7 +42,7 @@
 }
 
 .process-short {
-    background: #fff7f7;
+    background: var(--danger-soft);
 }
 
 .process-total-row {
@@ -116,11 +116,11 @@
 .payment-option input:checked + label {
     border-color: var(--primary);
     background: var(--primary-tint);
-    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+    box-shadow: 0 0 0 3px var(--focus-soft);
 }
 
 .payment-option input:focus-visible + label {
-    outline: 3px solid rgba(20, 184, 166, 0.35);
+    outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -167,7 +167,6 @@
 @media print {
     .sidebar,
     .topbar,
-    .app-footer,
     .page-actions,
     .no-print,
     .alert {

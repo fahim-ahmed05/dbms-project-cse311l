@@ -17,8 +17,6 @@ and the shared design used by every page.
 3. Copy `config/config.example.php` to `config/config.php` and set `db_user`,
    `db_pass` and `base_url` for your machine. **Never commit `config.php`.**
 4. Open `http://localhost/dbms-project-cse311l/login.php` in a browser.
-   The login screen also has **Launch customer kiosk** (opens `kiosk.php` in a
-   new tab; no employee sign-in is needed).
 5. Sign in with a demo account (all passwords are `admin123`):
 
 | Username | Role | What they can open |
@@ -41,11 +39,20 @@ Files owned by Jubaer:
 | --- | --- |
 | `includes/layout/header.php` | Sidebar, top bar, role-based navigation, flash messages |
 | `includes/layout/footer.php` | Closes the shell and loads shared JavaScript |
-| `assets/css/style.css` | Complete responsive design system (cards, tables, forms, badges, charts, login) |
+| `assets/css/style.css` | Complete responsive design system with Catppuccin Latte/Mocha light and dark themes (cards, tables, forms, badges, charts, login) |
+| `assets/css/fonts.css`, `assets/fonts/` | Bundled Inter (UI) and JetBrains Mono (codes/numbers) fonts |
 | `assets/js/app.js` | Mobile sidebar toggle, flash dismissal, `data-confirm` prompts |
+| `assets/js/theme.js` | Light/dark theme switch saved in `localStorage` (Catppuccin Latte / Mocha) |
 
 The layout is mobile-friendly: below 960 px the sidebar slides in from the left
 using the hamburger button in the top bar.
+
+The interface uses **Inter** for text and **JetBrains Mono** for codes/numbers,
+served from the local `assets/fonts/` files (no external font requests). It
+starts in **Catppuccin Latte** (light) or **Mocha** (dark) based on the operating
+system preference, and the sun/moon button in the top bar (top-right on the
+login screen and kiosk) switches themes and remembers the choice in
+`localStorage`.
 
 ### Minimal page template (for teammates adding pages)
 
@@ -211,14 +218,17 @@ Cashiers see only the counter tools in the sidebar and dashboard:
 Their dashboard shows the number of kiosk orders waiting and their completed
 sales count for today, with no inventory, pricing or report data.
 
-The sidebar also contains a public **Open customer kiosk** link (`kiosk.php`,
-owned by Ariful) that opens in a new tab.
+The customer kiosk is the standalone public page `kiosk.php` (owned by Ariful);
+it is not linked from the employee login or sidebar. Customers open it directly
+without an employee sign-in.
 
 **Kiosk session:** a kiosk is anonymous and is not tied to a cashier account.
 Browser tabs on the same origin share the kiosk cookie/session token, so they
 show the same cart. When the customer presses **Send to counter**, the kiosk
-shows the order number (for example `K-000002`); the customer shows that number
-to the cashier so the counter can match the right order.
+shows only the order number (for example `K-000002`) and asks the customer to
+tell that number to the cashier so the counter can match the right order. The
+kiosk does not poll order status; a **Start a new order** button opens a fresh
+empty cart for the next customer.
 
 ---
 

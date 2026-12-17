@@ -37,7 +37,7 @@
 }
 
 .pos-product:hover {
-    border-color: #5eead4;
+    border-color: var(--primary-border);
     box-shadow: var(--shadow-sm);
     transform: translateY(-1px);
 }
@@ -256,15 +256,21 @@
     max-width: min(480px, calc(100vw - 40px));
     padding: 11px 16px;
     border-radius: 11px;
-    background: #0b1220;
-    color: #f8fafc;
+    background: var(--toast-bg);
+    color: var(--toast-text);
     font-size: 13px;
     font-weight: 550;
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.28);
+    box-shadow: var(--shadow-lg);
 }
 
 .pos-toast.is-error {
-    background: #7f1d1d;
+    background: var(--toast-error-bg);
+    color: var(--toast-error-text);
+}
+
+.pos-toast.is-success {
+    background: var(--toast-success-bg);
+    color: var(--toast-success-text);
 }
 
 .pos-toast[hidden] {
@@ -274,7 +280,6 @@
 @media print {
     .sidebar,
     .topbar,
-    .app-footer,
     .page-actions,
     .no-print,
     .alert,

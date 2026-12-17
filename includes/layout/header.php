@@ -41,7 +41,6 @@ $icons = [
     'shield'    => '<path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
     'cart'      => '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H6"/>',
     'clock'     => '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
-    'kiosk'     => '<rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
     'users'     => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     'database'  => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
 ];
@@ -87,6 +86,8 @@ if ($user && has_role(['manager', 'admin'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($page_title) ?> · Inventory &amp; POS</title>
+    <script src="<?= e(asset('assets/js/theme.js')) ?>"></script>
+    <link rel="stylesheet" href="<?= e(asset('assets/css/fonts.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
 </head>
 <body class="<?= $user ? 'app-body' : 'auth-body' ?>">
@@ -118,10 +119,6 @@ if ($user && has_role(['manager', 'admin'])) {
         </nav>
 
         <div class="sidebar-footer">
-            <a class="nav-link nav-link-muted" href="<?= e(base_url('kiosk.php')) ?>" target="_blank" rel="noopener">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $icons['kiosk'] ?></svg>
-                <span>Open customer kiosk</span>
-            </a>
             <div class="sidebar-note">CSE311.6L · Group 06</div>
         </div>
     </aside>
@@ -144,6 +141,9 @@ if ($user && has_role(['manager', 'admin'])) {
                         <small><?= e($roleLabel) ?> · @<?= e($user['username']) ?></small>
                     </span>
                 </div>
+                <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme" title="Switch color theme">
+                    <span data-theme-icon aria-hidden="true">◐</span>
+                </button>
                 <form method="post" action="<?= e(base_url('logout.php')) ?>" class="logout-form">
                     <?= csrf_field() ?>
                     <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
@@ -173,6 +173,9 @@ if ($user && has_role(['manager', 'admin'])) {
             <?php endforeach; ?>
 <?php else: ?>
 <main class="auth-main">
+    <button class="icon-btn theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme" title="Switch color theme">
+        <span data-theme-icon aria-hidden="true">◐</span>
+    </button>
     <?php foreach (get_flashes() as $flash): ?>
         <?php $fType = in_array($flash['type'], ['success', 'error', 'warning', 'info'], true) ? $flash['type'] : 'info'; ?>
         <div class="alert alert-<?= e($fType) ?> auth-alert" role="alert">

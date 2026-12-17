@@ -43,11 +43,11 @@
 2. The kiosk reads products from `vw_kiosk_catalog` (active, in-stock items only; cost price and supplier data are hidden).
 3. JavaScript sends only `product_id` and `quantity` to PHP via AJAX. PHP re-reads the price from the database, so a client cannot tamper with prices.
 4. Items are stored in `kiosk_order_items` under a `kiosk_orders` row with status `building`.
-5. **Send to Counter** sets the status to `submitted`, generates a human-readable order number (e.g. `K-1024`), and shows the customer a confirmation message. Stock is still untouched.
+5. **Send to Counter** sets the status to `submitted`, generates a human-readable order number (e.g. `K-000007`), and shows it to the customer to tell the cashier. Stock is still untouched.
 6. `counter/queue.php` polls `vw_kiosk_pending_orders` and shows new submitted orders to cashiers.
 7. The cashier opens the order, sees current live stock for each item, adjusts if something is short, then chooses a payment method and confirms.
 8. PHP calls `CALL sp_confirm_kiosk_order(order_id, cashier_id, payment_method)`. Inside one InnoDB transaction the procedure: locks the order row, creates the `transactions` and `transaction_items` rows, fires the stock trigger, marks the order `confirmed`, and commits. Any error triggers a `ROLLBACK`.
-9. The kiosk can poll the order status and display `Confirmed — please collect your items.`
+9. The kiosk does not poll order status. After submission it only shows the order number and tells the customer to give that number to the cashier; **Start a new order** opens a fresh cart for the next customer.
 
 ## Technical Specifications & Database Architecture
 

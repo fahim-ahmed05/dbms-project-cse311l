@@ -24,7 +24,7 @@ php tests\pos_flow_tests.php http://127.0.0.1:8080/
 
 The script exits `0` only when every assertion passes. It uses cURL with cookie
 jars, signs in as `cashier1` for the counter/POS pages and drives the kiosk API
-like the browser does. Verified result: **57 passed, 0 failed** (PHP 8.3,
+like the browser does. Verified result: **56 passed, 0 failed** (PHP 8.3,
 MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Check | Expected |
@@ -38,7 +38,7 @@ MariaDB 10.11, schema imported from `sql/`).
 | K-07 | Building cart | `products.stock_qty` unchanged; no `stock_audit_logs` rows |
 | K-08 | Submit to counter | Status `submitted`, `submitted_at` set, no `transactions` row, stock still unchanged |
 | K-09 | Add after submit | HTTP 409 with the order number; cannot mutate a submitted order |
-| K-10 | Status poll | `?action=status&order_id=…` returns `submitted`, later `confirmed` |
+| K-10 | Kiosk cart snapshot | `?action=cart` restores the submitted order; after confirmation it returns an empty editable cart |
 | C-01 | `counter/queue.php` as cashier | HTTP 200, submitted order listed with live totals |
 | C-02 | `counter/queue.php?format=json` | Valid JSON with the order; no cost/supplier fields |
 | C-03 | `counter/process.php?order=…` | Loads live stock per line and payment options |
@@ -57,7 +57,7 @@ MariaDB 10.11, schema imported from `sql/`).
 | P-05 | Oversell (qty 999) | Rejected with friendly message, no transaction row |
 | P-06 | Checkout with bad CSRF token | Rejected, no transaction row |
 | A-01 | Cashier opens `inventory/products.php` | HTTP 403 (role enforced server-side) |
-| A-02 | Another kiosk session requests this order | HTTP 404 (order must belong to the session) |
+| A-02 | Another kiosk session tries to edit this kiosk's cart item | Rejected (HTTP 409); item quantity unchanged |
 
 ---
 
@@ -71,10 +71,10 @@ MariaDB 10.11, schema imported from `sql/`).
 | UI-02 | Type in search, click a category chip | Grid filters instantly; "No matching products" appears when nothing matches |
 | UI-03 | Click **Add** on a product twice | Cart panel shows the line with quantity 2, units/total update; toast confirms |
 | UI-04 | Use `+`, `−`, **Remove**, **Clear** | Server responds with recalculated totals; `+` stops at live stock |
-| UI-05 | Click **Send to counter** | State pill turns "At the counter", order number appears prominently with a prompt to show it at the counter, catalog Add buttons become disabled |
+| UI-05 | Click **Send to counter** | Only the order number appears prominently with "Please tell this order number to the cashier…"; catalog Add buttons become disabled; no status pill |
 | UI-06 | Reload the kiosk page | Same cart / submitted order is restored from the session cookie + `localStorage` token |
-| UI-07 | Cashier confirms the order in another browser | Within ~5 s the kiosk shows "Confirmed — payment received" and a **Start a new order** button |
-| UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…`; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
+| UI-07 | Cashier confirms the order in another browser, then click **Start a new order** | Kiosk does not poll or auto-update; **Start a new order** opens an empty editable cart for the next customer |
+| UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…` when the user acts; no background status polling; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
 | UI-09 | View page source | No `cost_price`, supplier contact, or `users` data anywhere in the HTML/JSON |
 
 ### Counter queue (`counter/queue.php`)
@@ -150,8 +150,9 @@ SELECT change_type, reference_type, COUNT(*)
   (`kiosk_verify_csrf()` or `require_csrf()`).
 - Kiosk pages read only `vw_kiosk_catalog`; the API only returns product name,
   SKU, price, live stock and cart figures for the caller's own order.
-- Order ownership is checked (`kiosk_order_for_session`) before any read or
-  mutation, so one kiosk cannot inspect another kiosk's order.
+- Every cart action uses only the caller's kiosk session, and submission is
+  guarded by `kiosk_order_for_session()`, so one kiosk cannot inspect or change
+  another kiosk's order.
 - Kiosk session cookies are `HttpOnly`, `SameSite=Lax`, and validated as 64-hex
   tokens before use.
 - The confirmation `CALL` is never wrapped in a PHP transaction, and POS stock

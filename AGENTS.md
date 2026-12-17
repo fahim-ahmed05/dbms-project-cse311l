@@ -163,7 +163,9 @@ append-only.
 5. Cashier reviews live stock, may adjust short items, picks payment method.
 6. Cashier confirms → `sp_confirm_kiosk_order` → one transaction → sale +
    stock deduction + audit + status `confirmed`.
-7. Kiosk polls status and shows "Confirmed — please collect your items."
+7. Kiosk shows the order number and asks the customer to tell it to the
+   cashier. It does not poll order status; **Start a new order** begins a fresh
+   cart when needed.
 
 ---
 
@@ -183,8 +185,7 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
   `deny_access()`, `csrf_token()` / `csrf_field()` / `verify_csrf()` /
   `require_csrf()`, `auth_attempt()` with brute-force lockout,
   `auth_record_event()` login auditing, idle + absolute session timeouts
-- `login.php` (with customer-kiosk launch button), `logout.php`,
-  `index.php` role-aware dashboard
+- `login.php`, `logout.php`, `index.php` role-aware dashboard
 - `admin/db_status.php` — admin-only two-schema health page
 - `admin/users.php` — admin-only account management (create, deactivate,
   delete unlinked accounts)
@@ -196,8 +197,8 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 - `includes/kiosk.php` — anonymous kiosk session (HttpOnly cookie token),
   cart helpers reading only DB prices, total sync, `sp_submit_kiosk_order`
   wrapper (never wrapped in a PHP transaction)
-- `kiosk.php`, `kiosk_api.php` (add/update/remove/clear/submit/new_cart/status
-  JSON actions + CSRF), `assets/js/kiosk.js`, `assets/css/kiosk.css`
+- `kiosk.php`, `kiosk_api.php` (add/update/remove/clear/submit/new_cart JSON
+  actions + CSRF), `assets/js/kiosk.js`, `assets/css/kiosk.css`
 - `counter/queue.php` (+ `?format=json` auto-refresh), `assets/js/queue.js`,
   `assets/css/counter.css`
 - `counter/process.php` — live stock review, quantity adjustment, cancel, and
@@ -210,6 +211,8 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 
 - `includes/layout/header.php`, `includes/layout/footer.php`,
   `assets/css/style.css`, `assets/js/app.js` — shared responsive layout
+- `assets/css/fonts.css`, `assets/fonts/` (bundled Inter + JetBrains Mono),
+  `assets/js/theme.js` — Catppuccin Latte/Mocha light and dark theme toggle
 - `inventory/products.php`, `inventory/product_form.php`,
   `inventory/suppliers.php`, `inventory/supplier_form.php`,
   `inventory/low_stock.php`, `inventory/restock.php`

@@ -178,8 +178,8 @@ function kiosk_current_order(int $sessionId, bool $create = false): ?array
 }
 
 /**
- * Most recent order of any status for this session (used to keep showing a
- * submitted/confirmed order on the kiosk screen).
+ * Most recent order of any status for this session (used to restore a
+ * submitted order on the kiosk screen; confirmed/cancelled orders are done).
  */
 function kiosk_latest_order(int $sessionId): ?array
 {

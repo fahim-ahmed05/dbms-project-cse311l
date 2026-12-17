@@ -26,7 +26,10 @@ try {
 
     $order = kiosk_current_order((int)$session['id'], false);
     if ($order === null) {
-        $order = kiosk_latest_order((int)$session['id']);
+        $latest = kiosk_latest_order((int)$session['id']);
+        if ($latest !== null && $latest['status'] === 'submitted') {
+            $order = $latest;
+        }
     }
 
     $items = $order !== null ? kiosk_cart_items((int)$order['id']) : [];
@@ -63,6 +66,8 @@ $configJson = json_encode(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Self-service kiosk · Inventory &amp; POS</title>
+    <script src="<?= e(asset('assets/js/theme.js')) ?>"></script>
+    <link rel="stylesheet" href="<?= e(asset('assets/css/fonts.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/css/kiosk.css')) ?>">
 </head>
 <body class="kiosk-body">
@@ -75,6 +80,9 @@ $configJson = json_encode(
         </span>
     </div>
     <div class="kiosk-topbar-side">
+        <button class="kiosk-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme" title="Switch color theme">
+            <span data-theme-icon aria-hidden="true">◐</span>
+        </button>
         <a class="kiosk-staff-link" href="<?= e(base_url('login.php')) ?>">Staff sign in</a>
     </div>
 </header>
@@ -105,7 +113,7 @@ $configJson = json_encode(
             <div class="kiosk-toolbar">
                 <label class="kiosk-search">
                     <span class="kiosk-search-icon" aria-hidden="true">⌕</span>
-                    <input type="search" id="kioskSearch" placeholder="Search products or scan a barcode"
+                    <input type="search" id="kioskSearch" placeholder="Search products by name or SKU"
                            autocomplete="off" spellcheck="false" aria-label="Search products">
                 </label>
                 <div class="kiosk-chips" id="kioskChips" role="group" aria-label="Filter by category">
@@ -172,7 +180,6 @@ $configJson = json_encode(
             </div>
 
             <div class="kiosk-order-state" id="orderState" hidden>
-                <span class="kiosk-state-pill" id="orderStatePill">Building</span>
                 <strong id="orderNumber"></strong>
                 <p id="orderStateText"></p>
             </div>
@@ -204,7 +211,7 @@ $configJson = json_encode(
             </button>
 
             <p class="kiosk-cart-hint">
-                After sending, show your order number at the counter. Your cart does not change inventory.
+                After sending, tell your order number to the cashier at the counter. Your cart does not change inventory.
             </p>
         </aside>
     </main>

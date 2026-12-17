@@ -5,14 +5,13 @@
  * Owner: Ariful Anam Afridi.
  *
  * Actions
- *   GET  ?action=cart      current cart / last order snapshot
- *   GET  ?action=status    status of one order of this kiosk session
+ *   GET  ?action=cart      current cart or submitted order snapshot
  *   POST action=add        product_id, quantity
  *   POST action=update     item_id, quantity
  *   POST action=remove     item_id
  *   POST action=clear      empty the open cart
  *   POST action=submit     send the open cart to the counter
- *   POST action=new_cart   start a fresh order after a confirmed/cancelled one
+ *   POST action=new_cart   start a fresh cart for the next customer
  *
  * The browser only ever sends ids and quantities; prices are read from the
  * database inside includes/kiosk.php.
@@ -75,7 +74,13 @@ try {
 
     switch ($action) {
         case 'cart':
-            $order = $building ?? kiosk_latest_order($sessionId);
+            $order = $building;
+            if ($order === null) {
+                $latest = kiosk_latest_order($sessionId);
+                if ($latest !== null && $latest['status'] === 'submitted') {
+                    $order = $latest;
+                }
+            }
             $items = $order !== null ? kiosk_cart_items((int)$order['id']) : [];
             kiosk_api_ok(kiosk_cart_payload($order, $items, $session));
             break;
@@ -92,7 +97,7 @@ try {
                 $latest = kiosk_latest_order($sessionId);
                 if ($latest !== null && $latest['status'] === 'submitted') {
                     kiosk_api_fail(
-                        'Order ' . $latest['order_no'] . ' is already at the counter. Please collect it before starting a new order.',
+                        'Order ' . $latest['order_no'] . ' is already at the counter. Please pay at the counter and show this order number.',
                         409,
                         ['order' => [
                             'id'       => (int)$latest['id'],
@@ -173,21 +178,6 @@ try {
             $order = kiosk_new_order($sessionId);
             $items = kiosk_cart_items((int)$order['id']);
 
-            kiosk_api_ok(kiosk_cart_payload($order, $items, $session));
-            break;
-
-        case 'status':
-            $orderId = (int)($_REQUEST['order_id'] ?? 0);
-            if ($orderId <= 0) {
-                kiosk_api_fail('No order was specified.', 422);
-            }
-
-            $order = kiosk_order_for_session($orderId, $sessionId);
-            if ($order === null) {
-                kiosk_api_fail('That order does not belong to this kiosk.', 404);
-            }
-
-            $items = kiosk_cart_items($orderId);
             kiosk_api_ok(kiosk_cart_payload($order, $items, $session));
             break;
 

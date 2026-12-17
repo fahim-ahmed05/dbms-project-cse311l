@@ -12,7 +12,6 @@
     }
 
     var TOKEN_KEY = 'pos_kiosk_token';
-    var POLL_MS = 5000;
 
     var state = {
         order: null,
@@ -21,7 +20,6 @@
         csrf: cfg.csrf || '',
         token: cfg.kioskToken || '',
         busy: false,
-        pollTimer: null,
         filterCategory: '',
         filterText: ''
     };
@@ -40,7 +38,6 @@
         newOrderBtn: document.getElementById('newOrderBtn'),
         clearBtn: document.getElementById('clearCartBtn'),
         orderState: document.getElementById('orderState'),
-        orderStatePill: document.getElementById('orderStatePill'),
         orderNumber: document.getElementById('orderNumber'),
         orderStateText: document.getElementById('orderStateText'),
         toast: document.getElementById('kioskToast')
@@ -150,7 +147,7 @@
     }
 
     function isLocked() {
-        return orderStatus() !== null && orderStatus() !== 'building';
+        return orderStatus() === 'submitted';
     }
 
     function render() {
@@ -158,7 +155,6 @@
         renderItems();
         renderSummary();
         updateButtons();
-        syncPolling();
     }
 
     function renderOrderState() {
@@ -166,30 +162,14 @@
             return;
         }
 
-        if (!state.order) {
+        if (!isLocked()) {
             els.orderState.hidden = true;
             return;
         }
 
-        var status = state.order.status;
-        var labels = {
-            building: 'Building',
-            submitted: 'At the counter',
-            confirmed: 'Confirmed',
-            cancelled: 'Cancelled'
-        };
-        var messages = {
-            building: 'Review your cart, then send it to the counter when you are ready.',
-            submitted: 'Please pay at the counter and show this order number. This screen will update when your order is confirmed.',
-            confirmed: 'Payment received — please collect your items from the counter.',
-            cancelled: 'This order was cancelled. Start a new order whenever you are ready.'
-        };
-
         els.orderState.hidden = false;
-        els.orderStatePill.textContent = labels[status] || status;
-        els.orderStatePill.className = 'kiosk-state-pill is-' + status;
-        els.orderNumber.textContent = status === 'building' ? '' : (state.order.order_no || '');
-        els.orderStateText.textContent = messages[status] || '';
+        els.orderNumber.textContent = state.order.order_no || '';
+        els.orderStateText.textContent = 'Please tell this order number to the cashier and pay at the counter.';
     }
 
     function renderItems() {
@@ -287,14 +267,13 @@
     function updateButtons() {
         var locked = isLocked();
         var hasItems = state.items.length > 0;
-        var status = orderStatus();
 
         if (els.submitBtn) {
-            els.submitBtn.hidden = status !== null && status !== 'building';
+            els.submitBtn.hidden = locked;
             els.submitBtn.disabled = state.busy || locked || !hasItems;
         }
         if (els.newOrderBtn) {
-            els.newOrderBtn.hidden = !(status === 'confirmed' || status === 'cancelled');
+            els.newOrderBtn.hidden = !locked;
             els.newOrderBtn.disabled = state.busy;
         }
         if (els.clearBtn) {
@@ -307,33 +286,6 @@
                 button.disabled = state.busy || locked;
             });
         }
-    }
-
-    function syncPolling() {
-        if (orderStatus() === 'submitted') {
-            if (!state.pollTimer) {
-                state.pollTimer = window.setInterval(refreshStatus, POLL_MS);
-            }
-        } else if (state.pollTimer) {
-            window.clearInterval(state.pollTimer);
-            state.pollTimer = null;
-        }
-    }
-
-    function refreshStatus() {
-        if (!state.order || state.busy || state.order.status !== 'submitted') {
-            return;
-        }
-
-        api('status', { order_id: state.order.id }, 'GET').then(function (payload) {
-            var wasSubmitted = orderStatus() === 'submitted';
-            applyPayload(payload);
-            if (wasSubmitted && orderStatus() === 'confirmed') {
-                toast('Payment confirmed — please collect your items.', 'success');
-            }
-        }).catch(function () {
-            /* A dropped poll is harmless; the next tick tries again. */
-        });
     }
 
     function refreshCart() {
@@ -460,7 +412,7 @@
         }
         if (els.submitBtn) {
             els.submitBtn.addEventListener('click', function () {
-                perform('submit', {}, 'Order sent to the counter. Please pay at the counter.');
+                perform('submit', {}, 'Order sent to the counter.');
             });
         }
         if (els.newOrderBtn) {

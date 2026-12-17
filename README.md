@@ -40,7 +40,7 @@ Two databases (`pos_store_db`, `pos_analytics_logs_db`) on the same XAMPP server
 | Login / logout / session, auth & role guard | `login.php`, `logout.php`, `includes/auth.php`, `includes/bootstrap.php` | Fahim |
 | Two-database PDO layer + admin status page | `includes/db.php`, `admin/db_status.php` | Fahim |
 | Admin account management (create / deactivate / delete) | `admin/users.php` | Fahim |
-| Shared layout & styling | `includes/layout/`, `assets/css/style.css`, `assets/js/app.js` | Jubaer |
+| Shared layout, styling, fonts & theme | `includes/layout/`, `assets/css/`, `assets/fonts/`, `assets/js/app.js`, `assets/js/theme.js` | Jubaer |
 | Products, suppliers, restock, low-stock alerts | `inventory/*.php` | Jubaer |
 | Sales reports & end-of-day archive | `reports/sales.php` | Jubaer |
 | Stock audit log & login activity viewer | `logs/stock_audit.php`, `logs/login_logs.php` | Jubaer |
