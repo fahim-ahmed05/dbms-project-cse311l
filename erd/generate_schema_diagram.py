@@ -39,7 +39,8 @@ TABLES = {
     ],
     "KIOSK_ORDERS": [
         ("id", "INT", "PK"), ("session_id", "INT", "FK"),
-        ("order_no", "VARCHAR(20)", "UQ"), ("status", "ENUM", ""),
+        ("order_no", "VARCHAR(20)", "UQ"),
+        ("customer_name", "VARCHAR(60)", ""), ("status", "ENUM", ""),
         ("created_at", "DATETIME", ""), ("submitted_at", "DATETIME", ""),
         ("confirmed_at", "DATETIME", ""), ("confirmed_by", "INT", "FK"),
         ("total_amount", "DECIMAL(10,2)", ""),

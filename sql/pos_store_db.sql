@@ -117,6 +117,7 @@ CREATE TABLE kiosk_orders (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   session_id     INT          NOT NULL,
   order_no       VARCHAR(20)  NOT NULL UNIQUE COMMENT 'human-readable number shown to customer, e.g. K-000007',
+  customer_name  VARCHAR(60)  NOT NULL DEFAULT '' COMMENT 'name or short reference the customer gives the cashier',
   status         ENUM('building','submitted','confirmed','cancelled') NOT NULL DEFAULT 'building',
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   submitted_at   DATETIME     DEFAULT NULL,
@@ -201,7 +202,7 @@ WHERE p.is_active = 1 AND p.stock_qty > 0;
 
 -- Counter queue of kiosk orders waiting for checkout.
 CREATE VIEW vw_kiosk_pending_orders AS
-SELECT ko.id, ko.order_no, ko.session_id, ks.kiosk_code,
+SELECT ko.id, ko.order_no, ko.customer_name, ko.session_id, ks.kiosk_code,
        ko.submitted_at, ko.total_amount,
        COUNT(koi.id)   AS item_count,
        SUM(koi.quantity) AS total_units
@@ -209,7 +210,7 @@ FROM kiosk_orders ko
 JOIN kiosk_sessions ks  ON ks.id  = ko.session_id
 JOIN kiosk_order_items koi ON koi.order_id = ko.id
 WHERE ko.status = 'submitted'
-GROUP BY ko.id, ko.order_no, ko.session_id, ks.kiosk_code,
+GROUP BY ko.id, ko.order_no, ko.customer_name, ko.session_id, ks.kiosk_code,
          ko.submitted_at, ko.total_amount;
 
 -- Revenue overview for the reports page.

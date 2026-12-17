@@ -61,6 +61,7 @@ graph ER {
   A_KS_CODE    [shape=ellipse, label="kiosk_code"];
   A_KO_ID      [shape=ellipse, label=<<U>id</U>>];
   A_KO_NO      [shape=ellipse, label="order_no"];
+  A_KO_NAME    [shape=ellipse, label="customer_name"];
   A_KO_STATUS  [shape=ellipse, label="status"];
   A_KO_SESS    [shape=ellipse, label="session_id (FK)"];
   A_KI_ID      [shape=ellipse, label=<<U>id</U>>];
@@ -130,7 +131,7 @@ graph ER {
   SUPPLIERS -- {A_S_ID A_S_COMPANY} [weight=8, len=0.5, color="#999999"];
   PRODUCTS -- {A_P_ID A_P_SKU A_P_PRICE A_P_STOCK A_P_CAT A_P_SUP} [weight=8, len=0.5, color="#999999"];
   KIOSK_SESSIONS -- {A_KS_ID A_KS_TOKEN A_KS_CODE} [weight=8, len=0.5, color="#999999"];
-  KIOSK_ORDERS -- {A_KO_ID A_KO_NO A_KO_STATUS A_KO_SESS} [weight=8, len=0.5, color="#999999"];
+  KIOSK_ORDERS -- {A_KO_ID A_KO_NO A_KO_NAME A_KO_STATUS A_KO_SESS} [weight=8, len=0.5, color="#999999"];
   KIOSK_ORDER_ITEMS -- {A_KI_ID A_KI_QTY A_KI_ORDER A_KI_PROD} [weight=8, len=0.5, color="#999999"];
   TRANSACTIONS -- {A_T_ID A_T_NO A_T_TOTAL A_T_CASH A_T_KO} [weight=8, len=0.5, color="#999999"];
   TRANSACTION_ITEMS -- {A_TI_ID A_TI_QTY A_TI_PRICE A_TI_TRANS A_TI_PROD} [weight=8, len=0.5, color="#999999"];
