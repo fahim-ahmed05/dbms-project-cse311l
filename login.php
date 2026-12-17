@@ -62,7 +62,6 @@ require __DIR__ . '/includes/layout/header.php';
             <li>Inventory, suppliers &amp; low-stock reorder alerts</li>
             <li>Stock audit trail, login activity &amp; sales reports</li>
         </ul>
-        <div class="auth-hero-foot">CSE311.6L — Database Systems Lab · Group 06</div>
     </section>
 
     <section class="auth-form-panel">

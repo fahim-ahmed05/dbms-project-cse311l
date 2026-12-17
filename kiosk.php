@@ -83,7 +83,7 @@ $configJson = json_encode(
         <button class="kiosk-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme" title="Switch color theme">
             <span data-theme-icon aria-hidden="true">◐</span>
         </button>
-        <a class="kiosk-staff-link" href="<?= e(base_url('login.php')) ?>">Staff sign in</a>
+        <a class="kiosk-btn kiosk-btn-secondary kiosk-signin" href="<?= e(base_url('login.php')) ?>">Sign in</a>
     </div>
 </header>
 
@@ -133,16 +133,10 @@ $configJson = json_encode(
             <?php else: ?>
                 <div class="kiosk-grid" id="kioskGrid">
                     <?php foreach ($catalog as $product): ?>
-                        <?php
-                        $initialLetter = function_exists('mb_substr')
-                            ? mb_strtoupper(mb_substr((string)$product['name'], 0, 1))
-                            : strtoupper(substr((string)$product['name'], 0, 1));
-                        ?>
                         <article class="kiosk-product"
                                  data-name="<?= e($product['name']) ?>"
                                  data-sku="<?= e($product['sku']) ?>"
                                  data-category="<?= e($product['category_name']) ?>">
-                            <div class="kiosk-product-thumb" aria-hidden="true"><?= e($initialLetter) ?></div>
                             <div class="kiosk-product-body">
                                 <span class="kiosk-product-cat"><?= e($product['category_name']) ?></span>
                                 <h2 class="kiosk-product-name"><?= e($product['name']) ?></h2>

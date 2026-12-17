@@ -67,7 +67,7 @@ MariaDB 10.11, schema imported from `sql/`).
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| UI-01 | Open `http://localhost/.../kiosk.php` in a private window | Kiosk page loads, "Staff sign in" link present, no employee sidebar |
+| UI-01 | Open `http://localhost/.../kiosk.php` in a private window | Kiosk page loads, "Sign in" button present, no employee sidebar |
 | UI-02 | Type in search, click a category chip | Grid filters instantly; "No matching products" appears when nothing matches |
 | UI-03 | Click **Add** on a product twice | Cart panel shows the line with quantity 2, units/total update; toast confirms |
 | UI-04 | Use `+`, `−`, **Remove**, **Clear** | Server responds with recalculated totals; `+` stops at live stock |

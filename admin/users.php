@@ -5,9 +5,9 @@
  * Owner: Fahim Ahmed (authentication and role-based access).
  *
  * Only administrators may open this page. They can create cashier, manager or
- * administrator accounts, deactivate/reactivate accounts, and delete accounts
- * with no sales history. The currently signed-in account cannot be deleted or
- * deactivated from here.
+ * administrator accounts, edit accounts (admin/user_edit.php), deactivate or
+ * reactivate accounts, and delete accounts with no sales history. The currently
+ * signed-in account cannot be deleted or deactivated from here.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
@@ -212,7 +212,7 @@ $roleBadges = [
 ];
 
 $page_title = 'User accounts';
-$page_subtitle = 'Create, deactivate or remove employee sign-in accounts.';
+$page_subtitle = 'Create, edit, deactivate or remove employee sign-in accounts.';
 $active_nav = 'admin.users';
 $page_actions = '<a class="btn btn-secondary" href="' . e(base_url('admin/db_status.php')) . '">Database status</a>';
 require __DIR__ . '/../includes/layout/header.php';
@@ -314,7 +314,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="card-header">
         <div>
             <h2>All accounts</h2>
-            <p>Accounts linked to sales or confirmed kiosk orders cannot be deleted; deactivate them instead to keep the audit trail intact.</p>
+            <p>Use Edit to update details, role or password. Accounts linked to sales or confirmed kiosk orders cannot be deleted; deactivate them instead to keep the audit trail intact.</p>
         </div>
     </div>
     <div class="table-wrap">
@@ -363,10 +363,11 @@ require __DIR__ . '/../includes/layout/header.php';
                         <?= $account['last_login_at'] ? e(format_dt($account['last_login_at'])) : '<span class="muted">Never</span>' ?>
                     </td>
                     <td>
-                        <?php if ($isSelf): ?>
-                            <span class="muted">Current account</span>
-                        <?php else: ?>
-                            <div class="table-actions">
+                        <div class="table-actions">
+                            <a class="btn btn-sm btn-secondary" href="<?= e(base_url('admin/user_edit.php?id=' . (int)$account['id'])) ?>">Edit</a>
+                            <?php if ($isSelf): ?>
+                                <span class="muted">Current account</span>
+                            <?php else: ?>
                                 <form class="inline-form" method="post" action="<?= e(base_url('admin/users.php')) ?>"
                                       <?= $isActive ? 'data-confirm="' . e('Deactivate account "' . $account['username'] . '"? They will no longer be able to sign in.') . '"' : '' ?>>
                                     <?= csrf_field() ?>
@@ -383,8 +384,8 @@ require __DIR__ . '/../includes/layout/header.php';
                                     <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
                                     <button class="btn btn-sm btn-danger" type="submit">Delete</button>
                                 </form>
-                            </div>
-                        <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
                     </td>
                 </tr>
             <?php endforeach; ?>

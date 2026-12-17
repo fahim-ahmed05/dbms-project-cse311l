@@ -390,7 +390,7 @@ require __DIR__ . '/../includes/layout/header.php';
                                     <th>Product</th>
                                     <th class="num">Price</th>
                                     <th class="num">Quantity</th>
-                                    <th class="num">Line total</th>
+                                    <th class="num">Total</th>
                                     <th class="num">Live stock</th>
                                 </tr>
                             </thead>
@@ -530,7 +530,7 @@ require __DIR__ . '/../includes/layout/header.php';
                                 <th>Product</th>
                                 <th class="num">Unit price</th>
                                 <th class="num">Quantity</th>
-                                <th class="num">Line total</th>
+                                <th class="num">Total</th>
                             </tr>
                         </thead>
                         <tbody>

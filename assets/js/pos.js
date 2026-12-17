@@ -118,7 +118,7 @@
 
             var line = document.createElement('div');
             line.className = 'pos-cart-line';
-            line.textContent = 'Line total ' + money(item.price * item.quantity);
+            line.textContent = 'Total ' + money(item.price * item.quantity);
 
             var qty = document.createElement('div');
             qty.className = 'pos-qty';

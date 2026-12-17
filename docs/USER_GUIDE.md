@@ -91,11 +91,11 @@ sign-in), idle/absolute session timeouts and `auth_record_event()`.
 **Admins only:** `admin/db_status.php` shows both schemas, the shared server
 instance check, InnoDB coverage and the expected table/view/trigger/routine
 counts — the quickest way to confirm the import order was followed.
-`admin/users.php` lets an administrator create employee accounts, deactivate or
-reactivate them, and delete accounts with no sales history (accounts linked to
-transactions or confirmed kiosk orders must be deactivated to preserve the
-audit trail). The currently signed-in account cannot delete or deactivate
-itself, and the last active administrator is protected.
+`admin/users.php` lets an administrator create and edit employee accounts,
+deactivate or reactivate them, and delete accounts with no sales history
+(accounts linked to transactions or confirmed kiosk orders must be deactivated
+to preserve the audit trail). The currently signed-in account cannot delete,
+deactivate or demote itself, and the last active administrator is protected.
 
 ---
 
@@ -199,12 +199,15 @@ itself, and the last active administrator is protected.
 - **Create account**: full name, username, role, optional email/phone, and a
   password (at least 8 characters mixing letters and numbers). Passwords are
   stored with `password_hash()` and never displayed.
+- **Edit** (`admin/user_edit.php`): update the account's full name, username,
+  role, email, phone or active status, and optionally set a new password
+  (leave the password fields blank to keep the current one).
 - **Deactivate / Activate** toggles `users.is_active`; deactivated employees
   cannot sign in.
 - **Delete** removes an account only when it has no sale or kiosk confirmation
   history. Accounts referenced by those records must be deactivated instead.
-- The signed-in account cannot be deleted/deactivated, and the last active
-  administrator is protected.
+- The signed-in account cannot be deleted, deactivated or demoted, and the last
+  active administrator is protected.
 
 ---
 

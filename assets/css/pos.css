@@ -33,13 +33,10 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--surface-2);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .pos-product:hover {
     border-color: var(--primary-border);
-    box-shadow: var(--shadow-sm);
-    transform: translateY(-1px);
 }
 
 .pos-product-top {
@@ -260,7 +257,6 @@
     color: var(--toast-text);
     font-size: 13px;
     font-weight: 550;
-    box-shadow: var(--shadow-lg);
 }
 
 .pos-toast.is-error {

@@ -20,13 +20,9 @@
     --k-primary-tint: #e4f2f0;
     --k-primary-border: #9bd4d0;
     --k-on-primary: #ffffff;
-    --k-primary-glow: rgba(23, 146, 153, 0.24);
     --k-red: #8e0a27;
     --k-red-soft: #f5d7de;
     --k-red-border: #e7a5b5;
-    --k-info-soft: #d8e2fb;
-    --k-topbar-bg: rgba(239, 241, 245, 0.9);
-    --k-focus-ring: rgba(23, 146, 153, 0.20);
     --k-focus-outline: rgba(23, 146, 153, 0.40);
     --k-toast-bg: #4c4f69;
     --k-toast-text: #eff1f5;
@@ -36,8 +32,6 @@
     --k-toast-success-text: #ffffff;
     --k-radius: 20px;
     --k-radius-sm: 12px;
-    --k-shadow-sm: 0 1px 2px rgba(76, 79, 105, 0.08);
-    --k-shadow: 0 10px 30px rgba(76, 79, 105, 0.12);
     --k-font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     --k-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
     color-scheme: light;
@@ -59,13 +53,9 @@
     --k-primary-tint: #223136;
     --k-primary-border: #3d5a63;
     --k-on-primary: #11111b;
-    --k-primary-glow: rgba(148, 226, 213, 0.20);
     --k-red: #f38ba8;
     --k-red-soft: #40202b;
     --k-red-border: #6b3243;
-    --k-info-soft: #252f45;
-    --k-topbar-bg: rgba(30, 30, 46, 0.9);
-    --k-focus-ring: rgba(148, 226, 213, 0.20);
     --k-focus-outline: rgba(148, 226, 213, 0.45);
     --k-toast-bg: #313244;
     --k-toast-text: #cdd6f4;
@@ -73,8 +63,6 @@
     --k-toast-error-text: #11111b;
     --k-toast-success-bg: #a6e3a1;
     --k-toast-success-text: #11111b;
-    --k-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --k-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
 }
 
@@ -91,10 +79,7 @@ html {
 body.kiosk-body {
     margin: 0;
     min-height: 100vh;
-    background:
-        radial-gradient(circle at 8% 0%, rgba(23, 146, 153, 0.14), transparent 34%),
-        radial-gradient(circle at 100% 100%, rgba(114, 135, 253, 0.12), transparent 38%),
-        var(--k-bg);
+    background: var(--k-bg);
     color: var(--k-text);
     font-family: var(--k-font);
     font-size: 15px;
@@ -122,8 +107,7 @@ button {
     justify-content: space-between;
     gap: 18px;
     padding: 14px 28px;
-    background: var(--k-topbar-bg);
-    backdrop-filter: blur(12px);
+    background: var(--k-surface);
     border-bottom: 1px solid var(--k-border);
 }
 
@@ -139,12 +123,11 @@ button {
     width: 46px;
     height: 46px;
     border-radius: 14px;
-    background: linear-gradient(135deg, var(--k-primary), var(--k-primary-dark));
+    background: var(--k-primary);
     color: var(--k-on-primary);
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 0.06em;
-    box-shadow: 0 8px 20px var(--k-primary-glow);
 }
 
 .kiosk-brand-text {
@@ -169,18 +152,6 @@ button {
     gap: 14px;
 }
 
-.kiosk-staff-link {
-    color: var(--k-muted);
-    font-size: 12.5px;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.kiosk-staff-link:hover {
-    color: var(--k-primary);
-    text-decoration: underline;
-}
-
 .kiosk-theme-toggle {
     display: inline-grid;
     place-items: center;
@@ -195,7 +166,6 @@ button {
     font-size: 15px;
     line-height: 1;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .kiosk-theme-toggle:hover {
@@ -256,7 +226,6 @@ button {
     border-radius: var(--k-radius-sm);
     background: var(--k-surface);
     border: 1px solid var(--k-border);
-    box-shadow: var(--k-shadow-sm);
     white-space: nowrap;
 }
 
@@ -306,14 +275,12 @@ button {
     color: var(--k-text);
     font: inherit;
     font-size: 15px;
-    box-shadow: var(--k-shadow-sm);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .kiosk-search input:focus {
-    outline: none;
     border-color: var(--k-primary);
-    box-shadow: 0 0 0 4px var(--k-focus-ring);
+    outline: 2px solid var(--k-focus-outline);
+    outline-offset: 1px;
 }
 
 .kiosk-search input::placeholder {
@@ -338,7 +305,6 @@ button {
     font-size: 12.5px;
     font-weight: 650;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .kiosk-chip:hover {
@@ -350,7 +316,6 @@ button {
     background: var(--k-primary);
     border-color: var(--k-primary);
     color: var(--k-on-primary);
-    box-shadow: 0 4px 12px var(--k-primary-glow);
 }
 
 /* ---------------------------------------------------------------------
@@ -371,31 +336,14 @@ button {
     background: var(--k-surface);
     border: 1px solid var(--k-border);
     border-radius: var(--k-radius);
-    box-shadow: var(--k-shadow-sm);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .kiosk-product:hover {
-    transform: translateY(-2px);
     border-color: var(--k-primary-border);
-    box-shadow: var(--k-shadow);
 }
 
 .kiosk-product[hidden] {
     display: none;
-}
-
-.kiosk-product-thumb {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, var(--k-primary-tint), var(--k-info-soft));
-    border: 1px solid var(--k-primary-border);
-    color: var(--k-primary-dark);
-    font-size: 19px;
-    font-weight: 800;
 }
 
 .kiosk-product-body {
@@ -467,7 +415,6 @@ button {
     font-weight: 700;
     font-size: 13.5px;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .kiosk-btn[hidden] {
@@ -492,17 +439,36 @@ button {
 .kiosk-btn-primary {
     background: var(--k-primary);
     color: var(--k-on-primary);
-    box-shadow: 0 6px 16px var(--k-primary-glow);
 }
 
 .kiosk-btn-primary:hover:not(:disabled) {
     background: var(--k-primary-dark);
 }
 
+.kiosk-btn-secondary {
+    background: var(--k-surface);
+    color: var(--k-text-2);
+    border-color: var(--k-border);
+}
+
+.kiosk-btn-secondary:hover {
+    background: var(--k-surface-2);
+    border-color: var(--k-border-strong);
+    color: var(--k-text);
+}
+
+.kiosk-signin {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 .kiosk-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    box-shadow: none;
 }
 
 .kiosk-send {
@@ -525,7 +491,6 @@ button {
     background: var(--k-surface);
     border: 1px solid var(--k-border);
     border-radius: var(--k-radius);
-    box-shadow: var(--k-shadow);
 }
 
 .kiosk-cart-head {
@@ -807,7 +772,6 @@ button {
     background: var(--k-surface);
     border: 1px solid var(--k-border);
     border-radius: var(--k-radius);
-    box-shadow: var(--k-shadow);
 }
 
 .kiosk-fatal-icon {
@@ -850,7 +814,6 @@ button {
     color: var(--k-toast-text);
     font-size: 13px;
     font-weight: 550;
-    box-shadow: var(--k-shadow);
 }
 
 .kiosk-toast[hidden] {
@@ -929,9 +892,5 @@ button {
 
     .kiosk-topbar-side {
         gap: 8px;
-    }
-
-    .kiosk-staff-link {
-        display: none;
     }
 }

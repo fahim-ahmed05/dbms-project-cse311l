@@ -194,7 +194,7 @@
 
             var line = document.createElement('div');
             line.className = 'kiosk-cart-item-line';
-            line.textContent = 'Line total ' + money(item.line_total);
+            line.textContent = 'Total ' + money(item.line_total);
 
             var qty = document.createElement('div');
             qty.className = 'kiosk-qty';

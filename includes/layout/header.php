@@ -118,9 +118,6 @@ if ($user && has_role(['manager', 'admin'])) {
             <?php endforeach; ?>
         </nav>
 
-        <div class="sidebar-footer">
-            <div class="sidebar-note">CSE311.6L · Group 06</div>
-        </div>
     </aside>
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
