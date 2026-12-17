@@ -28,8 +28,7 @@ PRODUCTS(<u>id</u>, sku UQ, barcode UQ, name, description,
          CHECK (price >= 0), CHECK (cost_price >= 0),
          CHECK (stock_qty >= 0), CHECK (min_stock_alert >= 0)
 
-KIOSK_SESSIONS(<u>id</u>, kiosk_code, session_token UQ,
-               created_at, expires_at, status)
+KIOSK_SESSIONS(<u>id</u>, session_token UQ, created_at, expires_at, status)
                status ∈ {active, closed}
 
 KIOSK_ORDERS(<u>id</u>, session_id FK → KIOSK_SESSIONS.id, order_no UQ,
@@ -99,7 +98,7 @@ DAILY_SALES_ARCHIVAL(<u>id</u>, sales_date UQ, total_transactions,
 | --- | --- |
 | `vw_low_stock` | `PRODUCTS ⋈ SUPPLIERS` where `is_active = 1 AND stock_qty <= min_stock_alert` |
 | `vw_kiosk_catalog` | `PRODUCTS ⋈ CATEGORIES` where `is_active = 1 AND stock_qty > 0`; projects only `id, sku, name, description, price, category_name` |
-| `vw_kiosk_pending_orders` | `KIOSK_ORDERS ⋈ KIOSK_SESSIONS ⋈ KIOSK_ORDER_ITEMS` where `status = 'submitted'`, grouped by order |
+| `vw_kiosk_pending_orders` | `KIOSK_ORDERS ⋈ KIOSK_ORDER_ITEMS` where `status = 'submitted'`, grouped by order |
 | `vw_daily_sales` | `TRANSACTIONS` grouped by `DATE(trans_date)` where `status = 'completed'` |
 | `vw_top_selling_products` | `TRANSACTION_ITEMS ⋈ PRODUCTS ⋈ TRANSACTIONS` grouped by product, top 5 by units sold |
 

@@ -103,7 +103,6 @@ CREATE TABLE products (
 -- ---------------------------------------------------------------------
 CREATE TABLE kiosk_sessions (
   id            INT AUTO_INCREMENT PRIMARY KEY,
-  kiosk_code    VARCHAR(20)  NOT NULL COMMENT 'e.g. KIOSK-01',
   session_token VARCHAR(64)  NOT NULL UNIQUE COMMENT 'random token kept in browser cookie/localStorage',
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   expires_at    DATETIME     DEFAULT NULL,
@@ -201,16 +200,13 @@ WHERE p.is_active = 1 AND p.stock_qty > 0;
 
 -- Counter queue of kiosk orders waiting for checkout.
 CREATE VIEW vw_kiosk_pending_orders AS
-SELECT ko.id, ko.order_no, ko.session_id, ks.kiosk_code,
-       ko.submitted_at, ko.total_amount,
+SELECT ko.id, ko.order_no, ko.submitted_at, ko.total_amount,
        COUNT(koi.id)   AS item_count,
        SUM(koi.quantity) AS total_units
 FROM kiosk_orders ko
-JOIN kiosk_sessions ks  ON ks.id  = ko.session_id
 JOIN kiosk_order_items koi ON koi.order_id = ko.id
 WHERE ko.status = 'submitted'
-GROUP BY ko.id, ko.order_no, ko.session_id, ks.kiosk_code,
-         ko.submitted_at, ko.total_amount;
+GROUP BY ko.id, ko.order_no, ko.submitted_at, ko.total_amount;
 
 -- Revenue overview for the reports page.
 CREATE VIEW vw_daily_sales AS

@@ -33,9 +33,9 @@ TABLES = {
         ("created_at", "DATETIME", ""), ("updated_at", "DATETIME", ""),
     ],
     "KIOSK_SESSIONS": [
-        ("id", "INT", "PK"), ("kiosk_code", "VARCHAR(20)", ""),
-        ("session_token", "VARCHAR(64)", "UQ"), ("created_at", "DATETIME", ""),
-        ("expires_at", "DATETIME", ""), ("status", "ENUM", ""),
+        ("id", "INT", "PK"), ("session_token", "VARCHAR(64)", "UQ"),
+        ("created_at", "DATETIME", ""), ("expires_at", "DATETIME", ""),
+        ("status", "ENUM", ""),
     ],
     "KIOSK_ORDERS": [
         ("id", "INT", "PK"), ("session_id", "INT", "FK"),

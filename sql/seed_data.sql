@@ -39,9 +39,9 @@ INSERT INTO products
  (5, 'SKU-3001', '3003001', 'A4 Notebook',         3, 2,120.00, 80.00,  25, 10);
 
 -- --------------------------------------------------------- kiosk_sessions
-INSERT INTO kiosk_sessions (id, kiosk_code, session_token, expires_at) VALUES
- (1, 'KIOSK-01', 'demo-token-kiosk-01', DATE_ADD(NOW(), INTERVAL 2 HOUR)),
- (2, 'KIOSK-02', 'demo-token-kiosk-02', DATE_ADD(NOW(), INTERVAL 2 HOUR));
+INSERT INTO kiosk_sessions (id, session_token, expires_at) VALUES
+ (1, 'demo-token-kiosk-01', DATE_ADD(NOW(), INTERVAL 2 HOUR)),
+ (2, 'demo-token-kiosk-02', DATE_ADD(NOW(), INTERVAL 2 HOUR));
 
 -- ----------------------------------------------------------- kiosk_orders
 -- Order 1: still being built by a customer.
