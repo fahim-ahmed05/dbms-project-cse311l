@@ -42,6 +42,8 @@ $icons = [
     'cart'      => '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H6"/>',
     'clock'     => '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
     'kiosk'     => '<rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+    'users'     => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'database'  => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
 ];
 
 $navSections = [];
@@ -62,6 +64,13 @@ if ($user && has_role(['manager', 'admin'])) {
             ['key' => 'logs.login', 'label' => 'Login activity', 'href' => 'logs/login_logs.php', 'icon' => 'shield'],
         ],
     ];
+
+    if (has_role('admin')) {
+        $navSections['Administration'] = [
+            ['key' => 'admin.users', 'label' => 'User accounts', 'href' => 'admin/users.php', 'icon' => 'users'],
+            ['key' => 'admin.db_status', 'label' => 'Database status', 'href' => 'admin/db_status.php', 'icon' => 'database'],
+        ];
+    }
 } elseif ($user && has_role(['cashier'])) {
     $navSections = [
         'Counter' => [

@@ -17,7 +17,7 @@ require_role(['admin']);
 
 $page_title = 'Database status';
 $page_subtitle = 'Two-database connection layer health check.';
-$active_nav = '';
+$active_nav = 'admin.db_status';
 
 $report = db_diagnostics();
 

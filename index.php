@@ -119,6 +119,10 @@ require __DIR__ . '/includes/layout/header.php';
                 <span>Stock audit log<small>Every sale, void, restock &amp; adjustment</small></span>
             </a>
             <?php if (has_role('admin')): ?>
+                <a class="quick-link" href="<?= e(base_url('admin/users.php')) ?>">
+                    <span class="q-icon">US</span>
+                    <span>User accounts<small>Create, deactivate or delete employee logins</small></span>
+                </a>
                 <a class="quick-link" href="<?= e(base_url('admin/db_status.php')) ?>">
                     <span class="q-icon">DB</span>
                     <span>Database status<small>Two-schema connection health check</small></span>
