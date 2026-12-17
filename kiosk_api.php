@@ -11,7 +11,7 @@
  *   POST action=update     item_id, quantity
  *   POST action=remove     item_id
  *   POST action=clear      empty the open cart
- *   POST action=submit     send the open cart to the counter
+ *   POST action=submit     send the open cart to the counter (customer_name required)
  *   POST action=new_cart   start a fresh order after a confirmed/cancelled one
  *
  * The browser only ever sends ids and quantities; prices are read from the
@@ -163,7 +163,8 @@ try {
                 kiosk_api_fail('There is no open cart to send to the counter.', 409);
             }
 
-            $submitted = kiosk_submit_order((int)$building['id'], $sessionId);
+            $customerName = input_string($_POST, 'customer_name');
+            $submitted = kiosk_submit_order((int)$building['id'], $sessionId, $customerName);
             $items = kiosk_cart_items((int)$submitted['id']);
 
             kiosk_api_ok(kiosk_cart_payload($submitted, $items, $session));

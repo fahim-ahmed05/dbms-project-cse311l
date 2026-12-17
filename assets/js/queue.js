@@ -49,6 +49,13 @@
         orderCell.appendChild(orderNo);
         row.appendChild(orderCell);
 
+        var customerCell = document.createElement('td');
+        var customerMain = document.createElement('span');
+        customerMain.className = 'cell-main';
+        customerMain.textContent = order.customer_name || 'Walk-in customer';
+        customerCell.appendChild(customerMain);
+        row.appendChild(customerCell);
+
         var kioskCell = document.createElement('td');
         var chip = document.createElement('span');
         chip.className = 'chip';
@@ -91,7 +98,7 @@
         var row = document.createElement('tr');
         row.id = 'queueEmptyRow';
         var cell = document.createElement('td');
-        cell.colSpan = 8;
+        cell.colSpan = 9;
         cell.className = 'queue-empty';
         cell.textContent = 'No kiosk orders are waiting right now. New submissions will appear here automatically.';
         row.appendChild(cell);

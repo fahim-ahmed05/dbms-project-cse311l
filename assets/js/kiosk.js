@@ -42,6 +42,8 @@
         orderState: document.getElementById('orderState'),
         orderStatePill: document.getElementById('orderStatePill'),
         orderNumber: document.getElementById('orderNumber'),
+        orderCustomer: document.getElementById('orderCustomer'),
+        customerName: document.getElementById('customerName'),
         orderStateText: document.getElementById('orderStateText'),
         toast: document.getElementById('kioskToast')
     };
@@ -138,9 +140,18 @@
             state.csrf = payload.csrf;
         }
 
+        var previousOrderId = state.order ? state.order.id : null;
         state.order = payload.order || null;
         state.items = payload.items || [];
         state.totals = payload.totals || { item_count: 0, total_units: 0, total: 0 };
+
+        if (els.customerName) {
+            var nextOrderId = state.order ? state.order.id : null;
+            if (nextOrderId !== previousOrderId) {
+                els.customerName.value = (state.order && state.order.customer_name) || '';
+            }
+            els.customerName.disabled = isLocked();
+        }
 
         render();
     }
@@ -189,6 +200,11 @@
         els.orderStatePill.textContent = labels[status] || status;
         els.orderStatePill.className = 'kiosk-state-pill is-' + status;
         els.orderNumber.textContent = status === 'building' ? '' : (state.order.order_no || '');
+        if (els.orderCustomer) {
+            var customerName = state.order.customer_name || '';
+            els.orderCustomer.hidden = status === 'building' || customerName === '';
+            els.orderCustomer.textContent = customerName ? 'Name: ' + customerName : '';
+        }
         els.orderStateText.textContent = messages[status] || '';
     }
 
@@ -289,9 +305,11 @@
         var hasItems = state.items.length > 0;
         var status = orderStatus();
 
+        var hasCustomerName = !!(els.customerName && els.customerName.value.trim());
+
         if (els.submitBtn) {
             els.submitBtn.hidden = status !== null && status !== 'building';
-            els.submitBtn.disabled = state.busy || locked || !hasItems;
+            els.submitBtn.disabled = state.busy || locked || !hasItems || !hasCustomerName;
         }
         if (els.newOrderBtn) {
             els.newOrderBtn.hidden = !(status === 'confirmed' || status === 'cancelled');
@@ -458,9 +476,20 @@
                 filterProducts();
             });
         }
+        if (els.customerName) {
+            els.customerName.addEventListener('input', updateButtons);
+        }
         if (els.submitBtn) {
             els.submitBtn.addEventListener('click', function () {
-                perform('submit', {}, 'Order sent to the counter. Please pay at the counter.');
+                var customerName = els.customerName ? els.customerName.value.trim() : '';
+                if (customerName === '') {
+                    toast('Enter your name or a short reference for the cashier.', 'error');
+                    if (els.customerName) {
+                        els.customerName.focus();
+                    }
+                    return;
+                }
+                perform('submit', { customer_name: customerName }, 'Order sent to the counter. Please pay at the counter.');
             });
         }
         if (els.newOrderBtn) {

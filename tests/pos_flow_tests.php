@@ -209,8 +209,12 @@ check('no audit rows written while building', (int)scalar('SELECT COUNT(*) FROM 
 
 // 3. Submit to counter
 echo "\n== Kiosk submit ==\n";
-$sub = api($kioskCookie, $cfg, 'submit');
+$noName = api($kioskCookie, $cfg, 'submit');
+check('submit requires customer name', $noName['code'] === 422 && ($noName['json']['ok'] ?? true) === false, $noName['body']);
+
+$sub = api($kioskCookie, $cfg, 'submit', ['customer_name' => 'Test Customer']);
 check('submit succeeds', $sub['code'] === 200 && ($sub['json']['order']['status'] ?? '') === 'submitted', $sub['body']);
+check('customer name saved on order', ($sub['json']['order']['customer_name'] ?? '') === 'Test Customer' && scalar('SELECT customer_name FROM kiosk_orders WHERE id = ?', [$orderId]) === 'Test Customer');
 check('stock still untouched after submit', (int)scalar('SELECT stock_qty FROM products WHERE id = 1') === $stockBefore[1] && (int)scalar('SELECT stock_qty FROM products WHERE id = 5') === $stockBefore[5]);
 check('submitted_at set in DB', scalar('SELECT submitted_at FROM kiosk_orders WHERE id = ?', [$orderId]) !== null);
 check('no transaction created on submit', (int)scalar('SELECT COUNT(*) FROM transactions WHERE kiosk_order_id = ?', [$orderId]) === 0);
@@ -232,17 +236,20 @@ $queue = http($cashierCookie, 'GET', $base . 'counter/queue.php');
 check('queue page loads', $queue['code'] === 200);
 $orderNo = (string)scalar('SELECT order_no FROM kiosk_orders WHERE id = ?', [$orderId]);
 check('queue lists the submitted order', strpos($queue['body'], $orderNo) !== false, $orderNo);
+check('queue shows customer name', strpos($queue['body'], 'Test Customer') !== false);
 
 $queueJson = http($cashierCookie, 'GET', $base . 'counter/queue.php?format=json');
 $qj = json_decode($queueJson['body'], true);
 $ids = array_map(static fn ($o) => (int)$o['id'], $qj['orders'] ?? []);
 check('queue JSON contains order', $queueJson['code'] === 200 && in_array($orderId, $ids, true), $queueJson['body']);
+check('queue JSON includes customer name', strpos($queueJson['body'], 'Test Customer') !== false);
 check('queue JSON hides cost/supplier', strpos($queueJson['body'], 'cost_price') === false);
 
 $proc = http($cashierCookie, 'GET', $base . 'counter/process.php?order=' . $orderId);
 $procCsrf = csrf_from($proc['body']);
 $itemIds = db()->query('SELECT id FROM kiosk_order_items WHERE order_id = ' . $orderId . ' ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
 check('process page loads with live stock', $proc['code'] === 200 && strpos($proc['body'], 'Confirm payment') !== false && strpos($proc['body'], 'Live stock') !== false);
+check('process page shows customer name', strpos($proc['body'], 'Test Customer') !== false);
 
 // Confirm payment (cashier keeps the posted quantities as-is)
 $qtyPost = [];
@@ -293,7 +300,7 @@ check('new order starts after confirmation', $new['code'] === 200 && ($new['json
 echo "\n== Short-stock handling ==\n";
 $s1 = api($kioskCookie, $cfg, 'add', ['product_id' => 4, 'quantity' => 5]);
 $shortOrderId = (int)($s1['json']['order']['id'] ?? 0);
-$s2 = api($kioskCookie, $cfg, 'submit');
+$s2 = api($kioskCookie, $cfg, 'submit', ['customer_name' => 'Second Customer']);
 check('second order submitted', $s2['code'] === 200 && ($s2['json']['order']['status'] ?? '') === 'submitted', $s2['body']);
 
 // Simulate stock falling below the cart quantity (another sale consumed it).
