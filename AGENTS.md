@@ -183,8 +183,11 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
   `deny_access()`, `csrf_token()` / `csrf_field()` / `verify_csrf()` /
   `require_csrf()`, `auth_attempt()` with brute-force lockout,
   `auth_record_event()` login auditing, idle + absolute session timeouts
-- `login.php`, `logout.php`, `index.php` role-aware dashboard
+- `login.php` (with customer-kiosk launch button), `logout.php`,
+  `index.php` role-aware dashboard
 - `admin/db_status.php` — admin-only two-schema health page
+- `admin/users.php` — admin-only account management (create, deactivate,
+  delete unlinked accounts)
 - `tests/auth_db_tests.php`, `tests/http_security_tests.php`,
   `docs/TESTING_AUTH.md`
 

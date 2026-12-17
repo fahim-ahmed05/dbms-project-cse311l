@@ -17,6 +17,8 @@ and the shared design used by every page.
 3. Copy `config/config.example.php` to `config/config.php` and set `db_user`,
    `db_pass` and `base_url` for your machine. **Never commit `config.php`.**
 4. Open `http://localhost/dbms-project-cse311l/login.php` in a browser.
+   The login screen also has **Launch customer kiosk** (opens `kiosk.php` in a
+   new tab; no employee sign-in is needed).
 5. Sign in with a demo account (all passwords are `admin123`):
 
 | Username | Role | What they can open |
@@ -82,6 +84,11 @@ sign-in), idle/absolute session timeouts and `auth_record_event()`.
 **Admins only:** `admin/db_status.php` shows both schemas, the shared server
 instance check, InnoDB coverage and the expected table/view/trigger/routine
 counts — the quickest way to confirm the import order was followed.
+`admin/users.php` lets an administrator create employee accounts, deactivate or
+reactivate them, and delete accounts with no sales history (accounts linked to
+transactions or confirmed kiosk orders must be deactivated to preserve the
+audit trail). The currently signed-in account cannot delete or deactivate
+itself, and the last active administrator is protected.
 
 ---
 
@@ -179,6 +186,19 @@ counts — the quickest way to confirm the import order was followed.
 - The login and logout pages write these rows automatically; `login.php` also
   never reveals whether a username exists.
 
+### 3.8 User accounts — `admin/users.php`
+
+- Admin-only page (managers and cashiers receive 403).
+- **Create account**: full name, username, role, optional email/phone, and a
+  password (at least 8 characters mixing letters and numbers). Passwords are
+  stored with `password_hash()` and never displayed.
+- **Deactivate / Activate** toggles `users.is_active`; deactivated employees
+  cannot sign in.
+- **Delete** removes an account only when it has no sale or kiosk confirmation
+  history. Accounts referenced by those records must be deactivated instead.
+- The signed-in account cannot be deleted/deactivated, and the last active
+  administrator is protected.
+
 ---
 
 ## 4. Cashier workflow (shared shell)
@@ -193,6 +213,13 @@ sales count for today, with no inventory, pricing or report data.
 
 The sidebar also contains a public **Open customer kiosk** link (`kiosk.php`,
 owned by Ariful) that opens in a new tab.
+
+**Kiosk identity:** a kiosk is anonymous and is not tied to a cashier account.
+The `KIOSK-01` label is the terminal name, not a per-launch counter; browser
+tabs on the same origin share the kiosk cookie/session token, so they show the
+same kiosk and cart. To label another physical terminal, open
+`kiosk.php?kiosk=KIOSK-02` in a fresh/private browser window (or set
+`kiosk_code` in `config/config.php`).
 
 ---
 
