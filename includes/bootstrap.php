@@ -21,5 +21,9 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 
+// Keep PHP date()/time() and SQL NOW() on the same timezone before any page
+// logic runs.
+db_sync_timezone();
+
 auth_start_session();
 auth_check_timeout();

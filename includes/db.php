@@ -137,6 +137,46 @@ function db_connection(string $role = 'store'): PDO
 }
 
 /**
+ * Match PHP's timezone to the database server's clock.
+ *
+ * Pages mix PHP dates (session expiry, filters, "today") with SQL NOW() /
+ * CURDATE(). If php.ini's date.timezone differs from the OS/DB timezone those
+ * values drift apart, so kiosk sessions can look expired the moment they are
+ * created. Keeping both clocks on the same offset avoids that.
+ */
+function db_sync_timezone(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+
+    try {
+        $pdo = db_connection('store');
+        $zone = trim((string)$pdo->query('SELECT @@system_time_zone')->fetchColumn());
+
+        if ($zone !== '' && in_array($zone, timezone_identifiers_list(), true)) {
+            date_default_timezone_set($zone);
+        } else {
+            // Windows may report a non-IANA zone name; fall back to an IANA
+            // zone that has the same UTC offset.
+            $offset = (string)$pdo->query('SELECT TIMEDIFF(NOW(), UTC_TIMESTAMP())')->fetchColumn();
+            if (preg_match('/^(-?)(\d{2}):(\d{2})/', $offset, $m) === 1) {
+                $seconds = ((int)$m[2] * 3600 + (int)$m[3] * 60) * ($m[1] === '-' ? -1 : 1);
+                $fallback = timezone_name_from_abbr('', $seconds, 0);
+                if ($fallback !== false) {
+                    date_default_timezone_set($fallback);
+                }
+            }
+        }
+    } catch (Throwable $ignored) {
+        // Leave PHP's configured timezone alone if the database is unreachable.
+    }
+
+    $done = true;
+}
+
+/**
  * Operational database: users, catalog, kiosk carts, transactions.
  */
 function db_store(): PDO
