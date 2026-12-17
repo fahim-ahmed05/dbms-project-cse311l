@@ -222,8 +222,8 @@ Their dashboard shows the number of kiosk orders waiting and their completed
 sales count for today, with no inventory, pricing or report data.
 
 The customer kiosk is the standalone public page `kiosk.php` (owned by Ariful);
-it is not linked from the employee login or sidebar. Customers open it directly
-without an employee sign-in.
+it opens from the **Open customer kiosk** button on the login page and is not
+shown in the employee sidebar. Customers use it without an employee sign-in.
 
 **Kiosk session:** a kiosk is anonymous and is not tied to a cashier account.
 Browser tabs on the same origin share the kiosk cookie/session token, so they

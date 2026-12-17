@@ -1437,6 +1437,10 @@ select.form-control {
     font-size: 13.5px;
 }
 
+.auth-kiosk-link {
+    margin-top: 10px;
+}
+
 .auth-demo {
     margin-top: 20px;
     padding: 12px 14px;
