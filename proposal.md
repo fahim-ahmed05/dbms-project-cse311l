@@ -43,8 +43,8 @@
 2. The kiosk reads products from `vw_kiosk_catalog` (active, in-stock items only; cost price and supplier data are hidden).
 3. JavaScript sends only `product_id` and `quantity` to PHP via AJAX. PHP re-reads the price from the database, so a client cannot tamper with prices.
 4. Items are stored in `kiosk_order_items` under a `kiosk_orders` row with status `building`.
-5. **Send to Counter** sets the status to `submitted`, generates a human-readable order number (e.g. `K-1024`), and shows the customer a confirmation message. Stock is still untouched.
-6. `counter/queue.php` polls `vw_kiosk_pending_orders` and shows new submitted orders to cashiers.
+5. The customer enters a short name or reference (e.g. `Rahim` or `blue shirt`) in the cart and presses **Send to Counter**. The reference is saved in `kiosk_orders.customer_name`; status becomes `submitted`, a human-readable order number (e.g. `K-1024`) is shown, and stock is still untouched.
+6. `counter/queue.php` polls `vw_kiosk_pending_orders` and shows new submitted orders to cashiers, pairing the order number with the customer's name/reference so the right person can be called.
 7. The cashier opens the order, sees current live stock for each item, adjusts if something is short, then chooses a payment method and confirms.
 8. PHP calls `CALL sp_confirm_kiosk_order(order_id, cashier_id, payment_method)`. Inside one InnoDB transaction the procedure: locks the order row, creates the `transactions` and `transaction_items` rows, fires the stock trigger, marks the order `confirmed`, and commits. Any error triggers a `ROLLBACK`.
 9. The kiosk can poll the order status and display `Confirmed — please collect your items.`
@@ -66,7 +66,7 @@
 | `suppliers` | Vendor and supplier company contact information. |
 | `products` | Master item list: SKU/barcode, prices, stock quantity, reorder threshold, active flag. |
 | `kiosk_sessions` | Anonymous kiosk sessions (kiosk code + token + lifetime). |
-| `kiosk_orders` | Customer-built orders with lifecycle `building → submitted → confirmed / cancelled`. |
+| `kiosk_orders` | Customer-built orders with a `customer_name` counter reference and lifecycle `building → submitted → confirmed / cancelled`. |
 | `kiosk_order_items` | Line items of a kiosk order with a price snapshot for display. |
 | `transactions` | High-level receipts at the counter (cashier, payment method, totals, kiosk origin). |
 | `transaction_items` | Individual products and quantities tied to each completed transaction. |

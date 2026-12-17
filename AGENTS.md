@@ -157,9 +157,11 @@ append-only.
 1. Session created → `kiosk_sessions`, token in browser.
 2. Customer browses `vw_kiosk_catalog` and adds items via AJAX →
    `kiosk_order_items` under a `building` order.
-3. "Send to Counter" → `sp_submit_kiosk_order` → status `submitted`, order
-   number like `K-000007`; **stock still untouched**.
-4. Counter queue (`vw_kiosk_pending_orders`) auto-refreshes for cashiers.
+3. Customer enters a name/reference in the cart → "Send to Counter" saves
+   `kiosk_orders.customer_name` and calls `sp_submit_kiosk_order` → status
+   `submitted`, order number like `K-000007`; **stock still untouched**.
+4. Counter queue (`vw_kiosk_pending_orders`) auto-refreshes for cashiers and
+   shows the order number together with the customer's name/reference.
 5. Cashier reviews live stock, may adjust short items, picks payment method.
 6. Cashier confirms → `sp_confirm_kiosk_order` → one transaction → sale +
    stock deduction + audit + status `confirmed`.
