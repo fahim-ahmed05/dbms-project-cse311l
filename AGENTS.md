@@ -203,15 +203,26 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
   stock changes only through the `transaction_items` triggers
 - `tests/pos_flow_tests.php`, `docs/TESTING_POS.md`
 
-**Not yet built:** inventory/logs/reports (Jubaer). Agreed build order (owner in brackets):
+**Done — Jubaer (inventory, reports, logs):**
+
+- `includes/layout/header.php`, `includes/layout/footer.php`,
+  `assets/css/style.css`, `assets/js/app.js` — shared responsive layout
+- `inventory/products.php`, `inventory/product_form.php`,
+  `inventory/suppliers.php`, `inventory/supplier_form.php`,
+  `inventory/low_stock.php`, `inventory/restock.php`
+- `reports/sales.php` — daily sales, profit, top sellers, end-of-day archive
+- `logs/stock_audit.php`, `logs/login_logs.php` — audit and login log viewers
+- `docs/USER_GUIDE.md`, `docs/TESTING.md`
+
+Agreed build order (owner in brackets):
 
 1. ~~Shared two-database connection helper + session/auth helpers~~ — [Fahim] **done**
 2. ~~Login page and role enforcement~~ — [Fahim] **done**
 3. ~~`kiosk.php` — catalog VIEW, JS cart, send-to-counter~~ — [Ariful] **done**
 4. ~~`counter/queue.php` + `counter/process.php` — confirmation flow~~ — [Ariful] **done**
 5. ~~Direct POS terminal (`pos.php`) for cashiers~~ — [Ariful] **done**
-6. Inventory / suppliers / restocking — [Jubaer]
-7. Audit log viewer + sales reports + archive action — [Jubaer]
+6. ~~Inventory / suppliers / restocking~~ — [Jubaer] **done**
+7. ~~Audit log viewer + sales reports + archive action~~ — [Jubaer] **done**
 8. End-to-end testing and screenshots for the final submission — [Jubaer]
 
 **Before changing scope**, update `proposal.md` and this file in the same commit.
