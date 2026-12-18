@@ -9,7 +9,7 @@ TABLES = {
     "USERS": [
         ("id", "INT", "PK"), ("full_name", "VARCHAR(100)", ""),
         ("username", "VARCHAR(50)", "UQ"), ("password_hash", "VARCHAR(255)", ""),
-        ("role", "ENUM", ""), ("email", "VARCHAR(120)", ""),
+        ("role", "VARCHAR(20)", ""), ("email", "VARCHAR(120)", ""),
         ("phone", "VARCHAR(20)", ""), ("is_active", "TINYINT", ""),
         ("created_at", "DATETIME", ""), ("last_login_at", "DATETIME", ""),
     ],
@@ -35,11 +35,11 @@ TABLES = {
     "KIOSK_SESSIONS": [
         ("id", "INT", "PK"), ("session_token", "VARCHAR(64)", "UQ"),
         ("created_at", "DATETIME", ""), ("expires_at", "DATETIME", ""),
-        ("status", "ENUM", ""),
+        ("status", "VARCHAR(20)", ""),
     ],
     "KIOSK_ORDERS": [
         ("id", "INT", "PK"), ("session_id", "INT", "FK"),
-        ("order_no", "VARCHAR(20)", "UQ"), ("status", "ENUM", ""),
+        ("order_no", "VARCHAR(20)", "UQ"), ("status", "VARCHAR(20)", ""),
         ("created_at", "DATETIME", ""), ("submitted_at", "DATETIME", ""),
         ("confirmed_at", "DATETIME", ""), ("confirmed_by", "INT", "FK"),
         ("total_amount", "DECIMAL(10,2)", ""),
@@ -53,18 +53,17 @@ TABLES = {
         ("id", "INT", "PK"), ("trans_no", "VARCHAR(30)", "UQ"),
         ("cashier_id", "INT", "FK"), ("kiosk_order_id", "INT", "FK"),
         ("subtotal", "DECIMAL(10,2)", ""), ("discount_amount", "DECIMAL(10,2)", ""),
-        ("total_amount", "DECIMAL(10,2)", ""), ("payment_method", "ENUM", ""),
-        ("trans_date", "DATETIME", ""), ("status", "ENUM", ""),
+        ("total_amount", "DECIMAL(10,2)", ""), ("payment_method", "VARCHAR(20)", ""),
+        ("trans_date", "DATETIME", ""), ("status", "VARCHAR(20)", ""),
     ],
     "TRANSACTION_ITEMS": [
         ("id", "INT", "PK"), ("transaction_id", "INT", "FK"),
         ("product_id", "INT", "FK"), ("quantity", "INT", ""),
         ("unit_price", "DECIMAL(10,2)", ""),
-        ("line_total", "DECIMAL(10,2)", "GEN"),
     ],
     "STOCK_AUDIT_LOGS": [
         ("id", "INT", "PK"), ("product_id", "INT", "LOG"),
-        ("product_name_snapshot", "VARCHAR(150)", ""), ("change_type", "ENUM", ""),
+        ("product_name_snapshot", "VARCHAR(150)", ""), ("change_type", "VARCHAR(30)", ""),
         ("quantity_change", "INT", ""), ("stock_before", "INT", ""),
         ("stock_after", "INT", ""), ("reference_type", "VARCHAR(30)", ""),
         ("reference_id", "INT", ""), ("notes", "VARCHAR(255)", ""),
@@ -72,7 +71,7 @@ TABLES = {
     ],
     "USER_LOGIN_LOGS": [
         ("id", "INT", "PK"), ("user_id", "INT", "LOG"),
-        ("username", "VARCHAR(50)", ""), ("event_type", "ENUM", ""),
+        ("username", "VARCHAR(50)", ""), ("event_type", "VARCHAR(30)", ""),
         ("ip_address", "VARCHAR(45)", ""), ("user_agent", "VARCHAR(255)", ""),
         ("event_at", "DATETIME", ""),
     ],
@@ -113,9 +112,7 @@ MARKUP = {
     "PK": "<U>{}</U> <B>PK</B>",
     "UQ": "<U>{}</U> <I>UQ</I>",
     "FK": "{} <I>FK</I>",
-    "LOG": "{} <I>no FK</I>",
-    "GEN": "{} <I>generated</I>",
-    "": "{}",
+    "LOG": "{} <I>no FK</I>",    "": "{}",
 }
 
 
@@ -134,7 +131,7 @@ def main():
     lines = [
         "/* Relational schema diagram - CSE311.6L Group 6",
         "   Blue = pos_store_db, red = pos_analytics_logs_db.",
-        "   PK underlined, UQ = unique, FK = foreign key, GEN = generated column. */",
+        "   PK underlined, UQ = unique, FK = foreign key. */",
         "digraph Schema {",
         '  graph [rankdir=TB, fontname="Segoe UI", fontsize=10, nodesep=0.35, ranksep=0.6];',
         '  node  [fontname="Segoe UI", fontsize=9];',

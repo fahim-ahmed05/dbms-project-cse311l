@@ -54,13 +54,8 @@ if ($action === '') {
     kiosk_api_fail('No kiosk action was requested.', 400);
 }
 
-if (in_array($action, $postActions, true)) {
-    if (!is_post()) {
-        kiosk_api_fail('This action must be sent with POST.', 405);
-    }
-    if (!kiosk_verify_csrf()) {
-        kiosk_api_fail('Your security token expired. Please refresh the kiosk page.', 419);
-    }
+if (in_array($action, $postActions, true) && !is_post()) {
+    kiosk_api_fail('This action must be sent with POST.', 405);
 }
 
 try {

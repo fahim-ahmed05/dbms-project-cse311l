@@ -11,7 +11,7 @@
 <polygon fill="white" stroke="none" points="-4,4 -4,-1076.5 1116,-1076.5 1116,4 -4,4"/>
 <g id="clust1" class="cluster">
 <title>cluster_store</title>
-<path fill="#f2f6fc" stroke="#2f5597" d="M20,-49.88C20,-49.88 607,-49.88 607,-49.88 613,-49.88 619,-55.88 619,-61.88 619,-61.88 619,-1052.5 619,-1052.5 619,-1058.5 613,-1064.5 607,-1064.5 607,-1064.5 20,-1064.5 20,-1064.5 14,-1064.5 8,-1058.5 8,-1052.5 8,-1052.5 8,-61.88 8,-61.88 8,-55.88 14,-49.88 20,-49.88"/>
+<path fill="#f2f6fc" stroke="#2f5597" d="M20,-58.25C20,-58.25 607,-58.25 607,-58.25 613,-58.25 619,-64.25 619,-70.25 619,-70.25 619,-1052.5 619,-1052.5 619,-1058.5 613,-1064.5 607,-1064.5 607,-1064.5 20,-1064.5 20,-1064.5 14,-1064.5 8,-1058.5 8,-1052.5 8,-1052.5 8,-70.25 8,-70.25 8,-64.25 14,-58.25 20,-58.25"/>
 <text xml:space="preserve" text-anchor="middle" x="313.5" y="-1048.15" font-family="Segoe UI" font-size="13.00">pos_store_db (operational)</text>
 </g>
 <g id="clust2" class="cluster">
@@ -35,7 +35,7 @@
 <text xml:space="preserve" text-anchor="start" x="522.5" y="-969.7" font-family="Segoe UI" font-style="italic" font-size="9.00">UQ</text>
 <text xml:space="preserve" text-anchor="start" x="535.25" y="-969.7" font-family="Segoe UI" font-size="9.00"> : VARCHAR(50)</text>
 <text xml:space="preserve" text-anchor="start" x="482" y="-950.75" font-family="Segoe UI" font-size="9.00">password_hash : VARCHAR(255)</text>
-<text xml:space="preserve" text-anchor="start" x="482" y="-934" font-family="Segoe UI" font-size="9.00">role : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="482" y="-934" font-family="Segoe UI" font-size="9.00">role : VARCHAR(20)</text>
 <text xml:space="preserve" text-anchor="start" x="482" y="-917.25" font-family="Segoe UI" font-size="9.00">email : VARCHAR(120)</text>
 <text xml:space="preserve" text-anchor="start" x="482" y="-900.5" font-family="Segoe UI" font-size="9.00">phone : VARCHAR(20)</text>
 <text xml:space="preserve" text-anchor="start" x="482" y="-883.75" font-family="Segoe UI" font-size="9.00">is_active : TINYINT</text>
@@ -59,7 +59,7 @@
 <text xml:space="preserve" text-anchor="start" x="373.38" y="-686.33" font-family="Segoe UI" font-size="9.00"> </text>
 <text xml:space="preserve" text-anchor="start" x="375.62" y="-686.33" font-family="Segoe UI" font-style="italic" font-size="9.00">UQ</text>
 <text xml:space="preserve" text-anchor="start" x="388.38" y="-686.33" font-family="Segoe UI" font-size="9.00"> : VARCHAR(20)</text>
-<text xml:space="preserve" text-anchor="start" x="338.12" y="-667.38" font-family="Segoe UI" font-size="9.00">status : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="338.12" y="-667.38" font-family="Segoe UI" font-size="9.00">status : VARCHAR(20)</text>
 <text xml:space="preserve" text-anchor="start" x="338.12" y="-650.62" font-family="Segoe UI" font-size="9.00">created_at : DATETIME</text>
 <text xml:space="preserve" text-anchor="start" x="338.12" y="-633.88" font-family="Segoe UI" font-size="9.00">submitted_at : DATETIME</text>
 <text xml:space="preserve" text-anchor="start" x="338.12" y="-617.12" font-family="Segoe UI" font-size="9.00">confirmed_at : DATETIME</text>
@@ -98,9 +98,9 @@
 <text xml:space="preserve" text-anchor="start" x="469.88" y="-384" font-family="Segoe UI" font-size="9.00">subtotal : DECIMAL(10,2)</text>
 <text xml:space="preserve" text-anchor="start" x="469.88" y="-367.25" font-family="Segoe UI" font-size="9.00">discount_amount : DECIMAL(10,2)</text>
 <text xml:space="preserve" text-anchor="start" x="469.88" y="-350.5" font-family="Segoe UI" font-size="9.00">total_amount : DECIMAL(10,2)</text>
-<text xml:space="preserve" text-anchor="start" x="469.88" y="-333.75" font-family="Segoe UI" font-size="9.00">payment_method : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="469.88" y="-333.75" font-family="Segoe UI" font-size="9.00">payment_method : VARCHAR(20)</text>
 <text xml:space="preserve" text-anchor="start" x="469.88" y="-317" font-family="Segoe UI" font-size="9.00">trans_date : DATETIME</text>
-<text xml:space="preserve" text-anchor="start" x="469.88" y="-300.25" font-family="Segoe UI" font-size="9.00">status : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="469.88" y="-300.25" font-family="Segoe UI" font-size="9.00">status : VARCHAR(20)</text>
 </g>
 <!-- USERS&#45;&gt;TRANSACTIONS -->
 <g id="edge7" class="edge">
@@ -123,7 +123,7 @@
 <text xml:space="preserve" text-anchor="start" x="1014.62" y="-141.45" font-family="Segoe UI" font-style="italic" font-size="9.00">no FK</text>
 <text xml:space="preserve" text-anchor="start" x="1036.38" y="-141.45" font-family="Segoe UI" font-size="9.00"> : INT</text>
 <text xml:space="preserve" text-anchor="start" x="984.62" y="-122.5" font-family="Segoe UI" font-size="9.00">username : VARCHAR(50)</text>
-<text xml:space="preserve" text-anchor="start" x="984.62" y="-105.75" font-family="Segoe UI" font-size="9.00">event_type : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="984.62" y="-105.75" font-family="Segoe UI" font-size="9.00">event_type : VARCHAR(30)</text>
 <text xml:space="preserve" text-anchor="start" x="984.62" y="-89" font-family="Segoe UI" font-size="9.00">ip_address : VARCHAR(45)</text>
 <text xml:space="preserve" text-anchor="start" x="984.62" y="-72.25" font-family="Segoe UI" font-size="9.00">user_agent : VARCHAR(255)</text>
 <text xml:space="preserve" text-anchor="start" x="984.62" y="-55.5" font-family="Segoe UI" font-size="9.00">event_at : DATETIME</text>
@@ -246,30 +246,27 @@
 <!-- TRANSACTION_ITEMS -->
 <g id="node9" class="node">
 <title>TRANSACTION_ITEMS</title>
-<polygon fill="none" stroke="black" points="244.38,-57.88 244.38,-177.12 393.62,-177.12 393.62,-57.88 244.38,-57.88"/>
-<polygon fill="#2f5597" stroke="none" points="245.38,-159.38 245.38,-176.12 392.62,-176.12 392.62,-159.38 245.38,-159.38"/>
-<text xml:space="preserve" text-anchor="start" x="272.88" y="-166.57" font-family="Segoe UI" font-weight="bold" font-size="9.00" fill="white">TRANSACTION_ITEMS</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-149.82" font-family="Segoe UI" text-decoration="underline" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="254.88" y="-149.82" font-family="Segoe UI" font-size="9.00"> </text>
-<text xml:space="preserve" text-anchor="start" x="257.12" y="-149.82" font-family="Segoe UI" font-weight="bold" font-size="9.00">PK</text>
-<text xml:space="preserve" text-anchor="start" x="268.38" y="-149.82" font-family="Segoe UI" font-size="9.00"> : INT</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-133.07" font-family="Segoe UI" font-size="9.00">transaction_id </text>
-<text xml:space="preserve" text-anchor="start" x="305.12" y="-133.07" font-family="Segoe UI" font-style="italic" font-size="9.00">FK</text>
-<text xml:space="preserve" text-anchor="start" x="314.88" y="-133.07" font-family="Segoe UI" font-size="9.00"> : INT</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-116.33" font-family="Segoe UI" font-size="9.00">product_id </text>
-<text xml:space="preserve" text-anchor="start" x="292.38" y="-116.33" font-family="Segoe UI" font-style="italic" font-size="9.00">FK</text>
-<text xml:space="preserve" text-anchor="start" x="302.12" y="-116.33" font-family="Segoe UI" font-size="9.00"> : INT</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-97.38" font-family="Segoe UI" font-size="9.00">quantity : INT</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-80.62" font-family="Segoe UI" font-size="9.00">unit_price : DECIMAL(10,2)</text>
-<text xml:space="preserve" text-anchor="start" x="247.38" y="-66.08" font-family="Segoe UI" font-size="9.00">line_total </text>
-<text xml:space="preserve" text-anchor="start" x="285.62" y="-66.08" font-family="Segoe UI" font-style="italic" font-size="9.00">generated</text>
-<text xml:space="preserve" text-anchor="start" x="325.38" y="-66.08" font-family="Segoe UI" font-size="9.00"> : DECIMAL(10,2)</text>
+<polygon fill="none" stroke="black" points="225.88,-66.25 225.88,-168.75 336.12,-168.75 336.12,-66.25 225.88,-66.25"/>
+<polygon fill="#2f5597" stroke="none" points="226.88,-151 226.88,-167.75 335.12,-167.75 335.12,-151 226.88,-151"/>
+<text xml:space="preserve" text-anchor="start" x="234.88" y="-158.2" font-family="Segoe UI" font-weight="bold" font-size="9.00" fill="white">TRANSACTION_ITEMS</text>
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-141.45" font-family="Segoe UI" text-decoration="underline" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="236.38" y="-141.45" font-family="Segoe UI" font-size="9.00"> </text>
+<text xml:space="preserve" text-anchor="start" x="238.62" y="-141.45" font-family="Segoe UI" font-weight="bold" font-size="9.00">PK</text>
+<text xml:space="preserve" text-anchor="start" x="249.88" y="-141.45" font-family="Segoe UI" font-size="9.00"> : INT</text>
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-124.7" font-family="Segoe UI" font-size="9.00">transaction_id </text>
+<text xml:space="preserve" text-anchor="start" x="286.62" y="-124.7" font-family="Segoe UI" font-style="italic" font-size="9.00">FK</text>
+<text xml:space="preserve" text-anchor="start" x="296.38" y="-124.7" font-family="Segoe UI" font-size="9.00"> : INT</text>
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-107.95" font-family="Segoe UI" font-size="9.00">product_id </text>
+<text xml:space="preserve" text-anchor="start" x="273.88" y="-107.95" font-family="Segoe UI" font-style="italic" font-size="9.00">FK</text>
+<text xml:space="preserve" text-anchor="start" x="283.62" y="-107.95" font-family="Segoe UI" font-size="9.00"> : INT</text>
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-89" font-family="Segoe UI" font-size="9.00">quantity : INT</text>
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-72.25" font-family="Segoe UI" font-size="9.00">unit_price : DECIMAL(10,2)</text>
 </g>
 <!-- PRODUCTS&#45;&gt;TRANSACTION_ITEMS -->
 <g id="edge10" class="edge">
 <title>PRODUCTS&#45;&gt;TRANSACTION_ITEMS</title>
-<path fill="none" stroke="#555555" d="M196.59,-536.12C185.87,-463.98 180.99,-372.41 204.25,-294.25 216.18,-254.14 240.5,-214.65 263.69,-183.3"/>
-<polygon fill="#555555" stroke="#555555" points="265.47,-185.02 267.71,-177.95 261.55,-182.07 265.47,-185.02"/>
+<path fill="none" stroke="#555555" d="M201.39,-536.11C192.41,-464.57 187.68,-373.6 204.25,-294.25 212.89,-252.89 231.82,-209.35 248.72,-175.95"/>
+<polygon fill="#555555" stroke="#555555" points="250.81,-177.25 251.82,-169.9 246.45,-175.01 250.81,-177.25"/>
 <text xml:space="preserve" text-anchor="middle" x="242.12" y="-385.4" font-family="Segoe UI" font-size="8.00">id &#45;&gt; product_id (1:N)</text>
 </g>
 <!-- STOCK_AUDIT_LOGS -->
@@ -286,7 +283,7 @@
 <text xml:space="preserve" text-anchor="start" x="835.62" y="-174.95" font-family="Segoe UI" font-style="italic" font-size="9.00">no FK</text>
 <text xml:space="preserve" text-anchor="start" x="857.38" y="-174.95" font-family="Segoe UI" font-size="9.00"> : INT</text>
 <text xml:space="preserve" text-anchor="start" x="790.62" y="-156" font-family="Segoe UI" font-size="9.00">product_name_snapshot : VARCHAR(150)</text>
-<text xml:space="preserve" text-anchor="start" x="790.62" y="-139.25" font-family="Segoe UI" font-size="9.00">change_type : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="790.62" y="-139.25" font-family="Segoe UI" font-size="9.00">change_type : VARCHAR(30)</text>
 <text xml:space="preserve" text-anchor="start" x="790.62" y="-122.5" font-family="Segoe UI" font-size="9.00">quantity_change : INT</text>
 <text xml:space="preserve" text-anchor="start" x="790.62" y="-105.75" font-family="Segoe UI" font-size="9.00">stock_before : INT</text>
 <text xml:space="preserve" text-anchor="start" x="790.62" y="-89" font-family="Segoe UI" font-size="9.00">stock_after : INT</text>
@@ -318,7 +315,7 @@
 <text xml:space="preserve" text-anchor="start" x="389.12" y="-944.58" font-family="Segoe UI" font-size="9.00"> : VARCHAR(64)</text>
 <text xml:space="preserve" text-anchor="start" x="319.38" y="-925.62" font-family="Segoe UI" font-size="9.00">created_at : DATETIME</text>
 <text xml:space="preserve" text-anchor="start" x="319.38" y="-908.88" font-family="Segoe UI" font-size="9.00">expires_at : DATETIME</text>
-<text xml:space="preserve" text-anchor="start" x="319.38" y="-892.12" font-family="Segoe UI" font-size="9.00">status : ENUM</text>
+<text xml:space="preserve" text-anchor="start" x="319.38" y="-892.12" font-family="Segoe UI" font-size="9.00">status : VARCHAR(20)</text>
 </g>
 <!-- KIOSK_SESSIONS&#45;&gt;KIOSK_ORDERS -->
 <g id="edge4" class="edge">
@@ -344,9 +341,9 @@
 <!-- TRANSACTIONS&#45;&gt;TRANSACTION_ITEMS -->
 <g id="edge9" class="edge">
 <title>TRANSACTIONS&#45;&gt;TRANSACTION_ITEMS</title>
-<path fill="none" stroke="#555555" d="M467.12,-300.51C436.17,-262.48 400.37,-218.48 371.71,-183.27"/>
-<polygon fill="#555555" stroke="#555555" points="373.72,-181.86 367.41,-177.98 369.92,-184.96 373.72,-181.86"/>
-<text xml:space="preserve" text-anchor="middle" x="484.93" y="-264.65" font-family="Segoe UI" font-size="8.00">id &#45;&gt; transaction_id (1:N)</text>
+<path fill="none" stroke="#555555" d="M467.05,-313.18C425.28,-269.47 373.05,-214.82 334.58,-174.56"/>
+<polygon fill="#555555" stroke="#555555" points="336.65,-173.19 330.05,-169.82 333.11,-176.58 336.65,-173.19"/>
+<text xml:space="preserve" text-anchor="middle" x="468.2" y="-264.65" font-family="Segoe UI" font-size="8.00">id &#45;&gt; transaction_id (1:N)</text>
 </g>
 <!-- TRANSACTIONS&#45;&gt;STOCK_AUDIT_LOGS -->
 <g id="edge12" class="edge">

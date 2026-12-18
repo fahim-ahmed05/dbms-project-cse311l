@@ -13,7 +13,6 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['admin']);
 
-$store = db_store();
 $currentAdmin = current_user();
 
 $values = [
@@ -26,7 +25,6 @@ $values = [
 $errors = [];
 
 if (is_post()) {
-    require_csrf();
     $action = input_string($_POST, 'action');
 
     if ($action === 'create') {
@@ -66,48 +64,36 @@ if (is_post()) {
         }
 
         if (!isset($errors['username'])) {
-            $check = $store->prepare('SELECT COUNT(*) FROM users WHERE username = ?');
-            $check->execute([$values['username']]);
-            if ((int)$check->fetchColumn() > 0) {
+            $check = db_value('SELECT COUNT(*) FROM users WHERE username = ' . db_escape($values['username']));
+            if ((int)$check > 0) {
                 $errors['username'] = 'That username is already in use.';
             }
         }
 
         if (!$errors) {
-            try {
-                $store->prepare(
-                    'INSERT INTO users (full_name, username, password_hash, role, email, phone, is_active)
-                     VALUES (?, ?, ?, ?, ?, ?, 1)'
-                )->execute([
-                    $values['full_name'],
-                    $values['username'],
-                    password_hash($password, PASSWORD_DEFAULT),
-                    $values['role'],
-                    $values['email'] !== '' ? $values['email'] : null,
-                    $values['phone'] !== '' ? $values['phone'] : null,
-                ]);
+            db_query(
+                'INSERT INTO users (full_name, username, password_hash, role, email, phone, is_active)
+                 VALUES ('
+                . db_escape($values['full_name']) . ', '
+                . db_escape($values['username']) . ', '
+                . db_escape(password_hash($password, PASSWORD_DEFAULT)) . ', '
+                . db_escape($values['role']) . ', '
+                . ($values['email'] !== '' ? db_escape($values['email']) : 'NULL') . ', '
+                . ($values['phone'] !== '' ? db_escape($values['phone']) : 'NULL') . ', 1)'
+            );
 
-                flash('success', 'Account "' . $values['username'] . '" created as ' . role_label($values['role']) . '.');
-                redirect('admin/users.php');
-            } catch (PDOException $e) {
-                if ((string)$e->getCode() === '23000') {
-                    $errors['username'] = 'That username is already in use.';
-                } else {
-                    $errors['general'] = 'Could not create the account. Please try again.';
-                }
-            }
+            flash('success', 'Account "' . $values['username'] . '" created as ' . role_label($values['role']) . '.');
+            redirect('admin/users.php');
         }
     } elseif ($action === 'delete' || $action === 'toggle_active') {
         $id = (int)($_POST['id'] ?? 0);
 
-        $stmt = $store->prepare(
+        $target = db_row(
             'SELECT id, full_name, username, role, is_active
-               FROM users WHERE id = ? LIMIT 1'
+               FROM users WHERE id = ' . $id . ' LIMIT 1'
         );
-        $stmt->execute([$id]);
-        $target = $stmt->fetch();
 
-        if (!$target) {
+        if ($target === null) {
             flash('error', 'Account not found.');
             redirect('admin/users.php');
         }
@@ -123,18 +109,16 @@ if (is_post()) {
             $newActive = (int)$target['is_active'] === 1 ? 0 : 1;
 
             if ($newActive === 0 && $target['role'] === 'admin') {
-                $count = $store->prepare(
-                    "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> ?"
+                $others = (int)db_value(
+                    "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> " . (int)$target['id']
                 );
-                $count->execute([(int)$target['id']]);
-                if ((int)$count->fetchColumn() < 1) {
+                if ($others < 1) {
                     flash('error', 'You cannot deactivate the last active administrator.');
                     redirect('admin/users.php');
                 }
             }
 
-            $store->prepare('UPDATE users SET is_active = ? WHERE id = ?')
-                  ->execute([$newActive, (int)$target['id']]);
+            db_query('UPDATE users SET is_active = ' . $newActive . ' WHERE id = ' . (int)$target['id']);
 
             flash($newActive === 1 ? 'success' : 'warning', $newActive === 1
                 ? 'Account "' . $target['username'] . '" activated. They can sign in again.'
@@ -144,12 +128,10 @@ if (is_post()) {
 
         // Delete keeps sales history intact: accounts referenced by a sale or a
         // confirmed kiosk order must be deactivated instead of hard-deleted.
-        $refs = $store->prepare(
-            'SELECT (SELECT COUNT(*) FROM transactions WHERE cashier_id = ?) AS sales,
-                    (SELECT COUNT(*) FROM kiosk_orders WHERE confirmed_by = ?) AS kiosk_confirmations'
+        $usage = db_row(
+            'SELECT (SELECT COUNT(*) FROM transactions WHERE cashier_id = ' . (int)$target['id'] . ') AS sales,
+                    (SELECT COUNT(*) FROM kiosk_orders WHERE confirmed_by = ' . (int)$target['id'] . ') AS kiosk_confirmations'
         );
-        $refs->execute([(int)$target['id'], (int)$target['id']]);
-        $usage = $refs->fetch();
         $salesCount = (int)($usage['sales'] ?? 0);
         $kioskCount = (int)($usage['kiosk_confirmations'] ?? 0);
 
@@ -161,22 +143,17 @@ if (is_post()) {
         }
 
         if ($target['role'] === 'admin' && (int)$target['is_active'] === 1) {
-            $count = $store->prepare(
-                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> ?"
+            $others = (int)db_value(
+                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> " . (int)$target['id']
             );
-            $count->execute([(int)$target['id']]);
-            if ((int)$count->fetchColumn() < 1) {
+            if ($others < 1) {
                 flash('error', 'You cannot delete the last active administrator.');
                 redirect('admin/users.php');
             }
         }
 
-        try {
-            $store->prepare('DELETE FROM users WHERE id = ?')->execute([(int)$target['id']]);
-            flash('success', 'Account "' . $target['username'] . '" deleted.');
-        } catch (PDOException $e) {
-            flash('error', 'Could not delete "' . $target['username'] . '". It may still be linked to store records; deactivate it instead.');
-        }
+        db_query('DELETE FROM users WHERE id = ' . (int)$target['id']);
+        flash('success', 'Account "' . $target['username'] . '" deleted.');
         redirect('admin/users.php');
     } else {
         flash('error', 'Unknown action.');
@@ -184,14 +161,14 @@ if (is_post()) {
     }
 }
 
-$users = $store->query(
+$users = db_rows(
     'SELECT u.id, u.full_name, u.username, u.role, u.email, u.phone, u.is_active,
             u.created_at, u.last_login_at,
             (SELECT COUNT(*) FROM transactions t WHERE t.cashier_id = u.id) AS sale_count,
             (SELECT COUNT(*) FROM kiosk_orders ko WHERE ko.confirmed_by = u.id) AS kiosk_count
        FROM users u
       ORDER BY u.id ASC'
-)->fetchAll();
+);
 
 $totalUsers = count($users);
 $activeUsers = 0;
@@ -214,7 +191,7 @@ $roleBadges = [
 $page_title = 'User accounts';
 $page_subtitle = 'Create, edit, deactivate or remove employee sign-in accounts.';
 $active_nav = 'admin.users';
-$page_actions = '<a class="btn btn-secondary" href="' . e(base_url('admin/db_status.php')) . '">Database status</a>';
+$page_actions = '';
 require __DIR__ . '/../includes/layout/header.php';
 ?>
 <div class="stat-grid">
@@ -231,7 +208,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="stat-card accent-blue">
         <div class="stat-label">Active administrators</div>
         <div class="stat-value"><?= (int)$adminUsers ?></div>
-        <div class="stat-hint">Accounts that can manage users and database status</div>
+        <div class="stat-hint">Accounts that can manage user logins</div>
     </div>
 </div>
 
@@ -248,7 +225,6 @@ require __DIR__ . '/../includes/layout/header.php';
     <?php endif; ?>
 
     <form method="post" action="<?= e(base_url('admin/users.php')) ?>" novalidate>
-        <?= csrf_field() ?>
         <input type="hidden" name="action" value="create">
 
         <div class="form-grid">
@@ -274,7 +250,7 @@ require __DIR__ . '/../includes/layout/header.php';
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <span class="form-hint">Administrators can manage accounts and view database status.</span>
+                <span class="form-hint">Administrators can manage employee accounts.</span>
                 <?php if (isset($errors['role'])): ?><span class="form-error"><?= e($errors['role']) ?></span><?php endif; ?>
             </div>
             <div class="form-group">
@@ -370,7 +346,6 @@ require __DIR__ . '/../includes/layout/header.php';
                             <?php else: ?>
                                 <form class="inline-form" method="post" action="<?= e(base_url('admin/users.php')) ?>"
                                       <?= $isActive ? 'data-confirm="' . e('Deactivate account "' . $account['username'] . '"? They will no longer be able to sign in.') . '"' : '' ?>>
-                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="toggle_active">
                                     <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
                                     <button class="btn btn-sm <?= $isActive ? 'btn-warning' : 'btn-secondary' ?>" type="submit">
@@ -379,7 +354,6 @@ require __DIR__ . '/../includes/layout/header.php';
                                 </form>
                                 <form class="inline-form" method="post" action="<?= e(base_url('admin/users.php')) ?>"
                                       data-confirm="<?= e('Delete account "' . $account['username'] . '"? This cannot be undone.') ?>">
-                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
                                     <button class="btn btn-sm btn-danger" type="submit">Delete</button>

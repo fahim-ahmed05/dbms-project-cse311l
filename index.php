@@ -20,52 +20,58 @@ if ($isManager) {
     $page_actions = '<a class="btn btn-secondary" href="' . e(base_url('inventory/low_stock.php')) . '">Review low stock</a>'
                   . '<a class="btn btn-primary" href="' . e(base_url('reports/sales.php')) . '">Open sales report</a>';
 
-    $store = db_store();
-    $logs = db_logs();
+    $totalProducts = (int)db_value('SELECT COUNT(*) FROM products');
+    $activeProducts = (int)db_value('SELECT COUNT(*) FROM products WHERE is_active = 1');
+    $lowStockCount = (int)db_value(
+        'SELECT COUNT(*) FROM products
+          WHERE is_active = 1 AND stock_qty <= min_stock_alert'
+    );
 
-    $totalProducts = (int)$store->query('SELECT COUNT(*) FROM products')->fetchColumn();
-    $activeProducts = (int)$store->query('SELECT COUNT(*) FROM products WHERE is_active = 1')->fetchColumn();
-    $lowStockCount = (int)$store->query('SELECT COUNT(*) FROM vw_low_stock')->fetchColumn();
+    $todayNet = (float)db_value(
+        "SELECT COALESCE(SUM(total_amount), 0) FROM transactions
+          WHERE status = 'completed' AND DATE(trans_date) = " . db_escape($today)
+    );
 
-    $stmt = $store->prepare('SELECT COALESCE(SUM(net_sales), 0) FROM vw_daily_sales WHERE sales_date = ?');
-    $stmt->execute([$today]);
-    $todayNet = (float)$stmt->fetchColumn();
+    $todayMovements = (int)db_value(
+        "SELECT COUNT(*) FROM stock_audit_logs WHERE DATE(created_at) = " . db_escape($today),
+        'logs'
+    );
 
-    $stmtLogs = $logs->prepare('SELECT COUNT(*) FROM stock_audit_logs WHERE DATE(created_at) = ?');
-    $stmtLogs->execute([$today]);
-    $todayMovements = (int)$stmtLogs->fetchColumn();
-
-    $lowStock = $store->query(
+    $lowStock = db_rows(
         'SELECT id, sku, name, stock_qty, min_stock_alert
-           FROM vw_low_stock
+           FROM products
+          WHERE is_active = 1 AND stock_qty <= min_stock_alert
           ORDER BY stock_qty ASC
           LIMIT 5'
-    )->fetchAll();
+    );
 
-    $recentMovements = $logs->query(
+    $recentMovements = db_rows(
         'SELECT id, product_name_snapshot, change_type, quantity_change, stock_before, stock_after, created_at
            FROM stock_audit_logs
           ORDER BY id DESC
-          LIMIT 6'
-    )->fetchAll();
-
-    $loginEvents = $logs->prepare(
-        'SELECT COUNT(*) FROM user_login_logs WHERE event_type = ? AND DATE(event_at) = ?'
+          LIMIT 6',
+        'logs'
     );
-    $loginEvents->execute(['failed_login', $today]);
-    $failedLoginsToday = (int)$loginEvents->fetchColumn();
+
+    $failedLoginsToday = (int)db_value(
+        "SELECT COUNT(*) FROM user_login_logs
+          WHERE event_type = 'failed_login' AND DATE(event_at) = " . db_escape($today),
+        'logs'
+    );
 } else {
     $page_subtitle = 'Welcome back, ' . $user['full_name'] . '. Open the counter tools when you are ready.';
     $page_actions = '<a class="btn btn-primary" href="' . e(base_url('pos.php')) . '">Open POS terminal</a>'
                   . '<a class="btn btn-secondary" href="' . e(base_url('counter/queue.php')) . '">View kiosk queue</a>';
 
-    $store = db_store();
-    $pendingCount = (int)$store->query('SELECT COUNT(*) FROM vw_kiosk_pending_orders')->fetchColumn();
-    $stmt = $store->prepare(
-        'SELECT COUNT(*) FROM transactions WHERE cashier_id = ? AND DATE(trans_date) = ? AND status = ?'
+    $pendingCount = (int)db_value(
+        "SELECT COUNT(*) FROM kiosk_orders WHERE status = 'submitted'"
     );
-    $stmt->execute([$user['id'], $today, 'completed']);
-    $mySalesToday = (int)$stmt->fetchColumn();
+    $mySalesToday = (int)db_value(
+        "SELECT COUNT(*) FROM transactions
+          WHERE cashier_id = " . (int)$user['id'] . "
+            AND DATE(trans_date) = " . db_escape($today) . "
+            AND status = 'completed'"
+    );
 }
 
 require __DIR__ . '/includes/layout/header.php';
@@ -123,10 +129,6 @@ require __DIR__ . '/includes/layout/header.php';
                     <span class="q-icon">US</span>
                     <span>User accounts<small>Create, deactivate or delete employee logins</small></span>
                 </a>
-                <a class="quick-link" href="<?= e(base_url('admin/db_status.php')) ?>">
-                    <span class="q-icon">DB</span>
-                    <span>Database status<small>Two-schema connection health check</small></span>
-                </a>
             <?php endif; ?>
         </div>
     </div>
@@ -173,7 +175,7 @@ require __DIR__ . '/includes/layout/header.php';
             <div class="card-header">
                 <div>
                     <h2>Latest stock movements</h2>
-                    <p>Written automatically by database triggers into the audit database.</p>
+                    <p>Written by the POS and counter pages into the audit database.</p>
                 </div>
                 <a class="card-link" href="<?= e(base_url('logs/stock_audit.php')) ?>">Full log →</a>
             </div>

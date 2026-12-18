@@ -1,8 +1,7 @@
 # Relational Schema — CSE311.6L Group 6
 
 **Notation:** `<u>attribute</u>` = primary key, `UQ` = unique, `FK → R(a)` = foreign
-key referencing relation `R` attribute `a`, `GEN` = generated column. All relations
-are in **InnoDB**, `utf8mb4`.
+key referencing relation `R` attribute `a`. All relations are in **InnoDB**, `utf8mb4`.
 
 Visual version: [`erd/schema-diagram.svg`](erd/schema-diagram.svg) (vector) or
 [`erd/schema-diagram.png`](erd/schema-diagram.png).
@@ -14,7 +13,7 @@ Visual version: [`erd/schema-diagram.svg`](erd/schema-diagram.svg) (vector) or
 ```
 USERS(<u>id</u>, full_name, username UQ, password_hash, role, email, phone,
       is_active, created_at, last_login_at)
-      role ∈ {cashier, manager, admin}
+      role is text: cashier, manager or admin
 
 CATEGORIES(<u>id</u>, name UQ, description, created_at)
 
@@ -25,33 +24,31 @@ PRODUCTS(<u>id</u>, sku UQ, barcode UQ, name, description,
          supplier_id FK → SUPPLIERS.id,
          price, cost_price, stock_qty, min_stock_alert, is_active,
          created_at, updated_at)
-         CHECK (price >= 0), CHECK (cost_price >= 0),
-         CHECK (stock_qty >= 0), CHECK (min_stock_alert >= 0)
 
 KIOSK_SESSIONS(<u>id</u>, session_token UQ, created_at, expires_at, status)
-               status ∈ {active, closed}
+               status: active or closed
 
 KIOSK_ORDERS(<u>id</u>, session_id FK → KIOSK_SESSIONS.id, order_no UQ,
              status, created_at, submitted_at, confirmed_at,
              confirmed_by FK → USERS.id, total_amount)
-             status ∈ {building, submitted, confirmed, cancelled}
+             status: building, submitted, confirmed or cancelled
 
 KIOSK_ORDER_ITEMS(<u>id</u>, order_id FK → KIOSK_ORDERS.id,
                   product_id FK → PRODUCTS.id, quantity, unit_price)
-                  CHECK (quantity > 0)
 
 TRANSACTIONS(<u>id</u>, trans_no UQ, cashier_id FK → USERS.id,
              kiosk_order_id FK → KIOSK_ORDERS.id (nullable),
              subtotal, discount_amount, total_amount, payment_method,
              trans_date, status)
-             payment_method ∈ {cash, card, mobile}
-             status ∈ {completed, voided}
+             payment_method: cash, card or mobile
+             status: completed or voided
 
 TRANSACTION_ITEMS(<u>id</u>, transaction_id FK → TRANSACTIONS.id,
-                  product_id FK → PRODUCTS.id, quantity, unit_price,
-                  line_total GEN = quantity × unit_price)
-                  CHECK (quantity > 0)
+                  product_id FK → PRODUCTS.id, quantity, unit_price)
 ```
+
+`line_total` is not stored; reports calculate `quantity * unit_price` in the
+`SELECT` statement.
 
 ### Foreign keys in `pos_store_db`
 
@@ -73,17 +70,17 @@ TRANSACTION_ITEMS(<u>id</u>, transaction_id FK → TRANSACTIONS.id,
 ## Database 2 — `pos_analytics_logs_db` (history / reports)
 
 These relations are **decoupled**: no cross-database foreign keys. They store a
-copy of the id/name plus `reference_type` / `reference_id`, and are append-only.
+copy of the id/name plus `reference_type` / `reference_id`.
 
 ```
 STOCK_AUDIT_LOGS(<u>id</u>, product_id, product_name_snapshot, change_type,
                  quantity_change, stock_before, stock_after,
                  reference_type, reference_id, notes, created_at)
-                 change_type ∈ {sale, void, restock, manual_adjustment, wastage}
+                 change_type: sale, void, restock, manual_adjustment or wastage
 
 USER_LOGIN_LOGS(<u>id</u>, user_id, username, event_type, ip_address,
                 user_agent, event_at)
-                event_type ∈ {login, failed_login, logout}
+                event_type: login, failed_login or logout
 
 DAILY_SALES_ARCHIVAL(<u>id</u>, sales_date UQ, total_transactions,
                      total_items_sold, gross_sales, total_discount,
@@ -92,48 +89,21 @@ DAILY_SALES_ARCHIVAL(<u>id</u>, sales_date UQ, total_transactions,
 
 ---
 
-## Views
+## How the logic is implemented
 
-| View | Definition summary |
-| --- | --- |
-| `vw_low_stock` | `PRODUCTS ⋈ SUPPLIERS` where `is_active = 1 AND stock_qty <= min_stock_alert` |
-| `vw_kiosk_catalog` | `PRODUCTS ⋈ CATEGORIES` where `is_active = 1 AND stock_qty > 0`; projects only `id, sku, name, description, price, category_name` |
-| `vw_kiosk_pending_orders` | `KIOSK_ORDERS ⋈ KIOSK_ORDER_ITEMS` where `status = 'submitted'`, grouped by order |
-| `vw_daily_sales` | `TRANSACTIONS` grouped by `DATE(trans_date)` where `status = 'completed'` |
-| `vw_top_selling_products` | `TRANSACTION_ITEMS ⋈ PRODUCTS ⋈ TRANSACTIONS` grouped by product, top 5 by units sold |
-
----
-
-## Triggers
-
-| Trigger | Event | Action |
-| --- | --- | --- |
-| `trg_transaction_items_bi` | BEFORE INSERT ON `TRANSACTION_ITEMS` | Reject non-positive quantity or insufficient `PRODUCTS.stock_qty` |
-| `trg_transaction_items_ai` | AFTER INSERT ON `TRANSACTION_ITEMS` | `stock_qty -= quantity`; set `@pos_ctx_type='sale'` so the audit trigger labels it correctly |
-| `trg_transaction_items_ad` | AFTER DELETE ON `TRANSACTION_ITEMS` | `stock_qty += quantity` (void); context `void` |
-| `trg_products_au` | AFTER UPDATE ON `PRODUCTS` | If `stock_qty` changed, insert a row into `pos_analytics_logs_db.STOCK_AUDIT_LOGS` with before/after values and change type |
-
----
-
-## Stored procedures
-
-| Procedure | Parameters | Purpose |
-| --- | --- | --- |
-| `sp_submit_kiosk_order` | `order_id` | Reject empty cart, assign `order_no`, set status `submitted` |
-| `sp_confirm_kiosk_order` | `order_id, cashier_id, payment_method` | Lock order with `SELECT … FOR UPDATE`, create `TRANSACTIONS` + `TRANSACTION_ITEMS`, mark order `confirmed`; single transaction, `ROLLBACK` on error |
-| `sp_archive_daily_sales` | `date` | Aggregate completed sales into `DAILY_SALES_ARCHIVAL` (upsert) |
-
----
+All report/queue logic lives in PHP `SELECT` statements (see the `includes/` and
+page files). Stock and audit rows are written by the page that performs the
+sale or restock, one `INSERT`/`UPDATE` at a time.
 
 ## Design notes
 
-1. **Kiosk orders are not sales.** `KIOSK_ORDER_ITEMS` never changes stock. Only
-   `TRANSACTION_ITEMS` inserts/deletes move stock, through triggers.
-2. **Atomicity across databases** is guaranteed because both databases are on
-   the same server and all tables are InnoDB. The trigger writes into the second
-   database inside the same transaction as the sale.
-3. **The audit tables keep no foreign keys** so history is never broken by
-   operational changes; they use `reference_type` + `reference_id` as a logical
-   link instead.
-4. **Prices are authoritative in the database.** The kiosk sends only
-   `product_id` and `quantity`; `unit_price` is read from `PRODUCTS`/view.
+1. **Kiosk orders are not sales.** Adding or submitting a `KIOSK_ORDER_ITEMS`
+   row never changes `PRODUCTS.stock_qty`. Only the counter confirmation page
+   (`counter/process.php`) and the POS page (`pos.php`) deduct stock, by
+   updating `PRODUCTS.stock_qty` and inserting `TRANSACTION_ITEMS` rows in PHP.
+2. **The audit tables keep no foreign keys** across databases, because MySQL
+   foreign keys cannot cross databases cleanly in this project's setup. They
+   use `reference_type` + `reference_id` as a logical link instead.
+3. **Prices are authoritative in the database.** The kiosk sends only
+   `product_id` and `quantity`; `unit_price` is read from `PRODUCTS` by the
+   PHP code.

@@ -1,46 +1,92 @@
 <?php
 /**
- * Reports — sales analytics, revenue trends, profit and end-of-day archive.
+ * Reports - sales totals, revenue trend, profit and end-of-day archive.
  * Managers/admins only.
  *
  * Reads:
- *   pos_store_db.vw_daily_sales, pos_store_db.vw_top_selling_products
- *   plus aggregate queries over transactions / transaction_items / products
- *   pos_analytics_logs_db.daily_sales_archival
+ *   completed rows in transactions and transaction_items (pos_store_db)
+ *   daily_sales_archival (pos_analytics_logs_db)
  * Writes:
- *   CALL sp_archive_daily_sales(?) — procedure manages its own transaction,
- *   so the CALL is never wrapped in a PHP beginTransaction().
+ *   one summary row per day in daily_sales_archival (INSERT or UPDATE)
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
-$logs = db_logs();
 $today = date('Y-m-d');
 
 // ---------------------------------------------------------------------
-// POST: archive / refresh a day's summary via the stored procedure.
+// POST: archive / refresh a day's summary in the analytics database.
 // ---------------------------------------------------------------------
 if (is_post() && input_string($_POST, 'action') === 'archive') {
-    require_csrf();
-
     $archiveDate = input_string($_POST, 'archive_date');
     if (!valid_date($archiveDate)) {
         flash('error', 'Choose a valid date to archive.');
     } elseif ($archiveDate > $today) {
         flash('error', 'Cannot archive a future date.');
     } else {
-        try {
-            // Native CALL; the procedure lives in the analytics database and
-            // runs its own START TRANSACTION / COMMIT.
-            $stmt = $store->prepare('CALL pos_analytics_logs_db.sp_archive_daily_sales(?)');
-            $stmt->execute([$archiveDate]);
-            $stmt->closeCursor();
-            flash('success', 'Daily sales summary for ' . $archiveDate . ' archived (or refreshed) in daily_sales_archival.');
-        } catch (Throwable $e) {
-            flash('error', 'Archiving failed: ' . $e->getMessage());
+        $summary = db_row(
+            "SELECT COUNT(*) AS total_transactions,
+                    SUM(t.subtotal) AS gross_sales,
+                    SUM(t.discount_amount) AS total_discount,
+                    SUM(t.total_amount) AS net_sales
+               FROM transactions t
+              WHERE t.status = 'completed' AND DATE(t.trans_date) = " . db_escape($archiveDate)
+        );
+
+        $itemSummary = db_row(
+            "SELECT COALESCE(SUM(ti.quantity), 0) AS total_items_sold,
+                    COALESCE(SUM((ti.unit_price - p.cost_price) * ti.quantity), 0) AS total_profit
+               FROM transaction_items ti
+               JOIN transactions t ON t.id = ti.transaction_id
+               JOIN products p     ON p.id = ti.product_id
+              WHERE t.status = 'completed' AND DATE(t.trans_date) = " . db_escape($archiveDate)
+        );
+
+        $row = [
+            'total_transactions' => (int)($summary['total_transactions'] ?? 0),
+            'total_items_sold'   => (int)($itemSummary['total_items_sold'] ?? 0),
+            'gross_sales'        => (float)($summary['gross_sales'] ?? 0),
+            'total_discount'     => (float)($summary['total_discount'] ?? 0),
+            'net_sales'          => (float)($summary['net_sales'] ?? 0),
+            'total_profit'       => (float)($itemSummary['total_profit'] ?? 0),
+        ];
+
+        $existing = db_row(
+            'SELECT id FROM daily_sales_archival WHERE sales_date = ' . db_escape($archiveDate) . ' LIMIT 1',
+            'logs'
+        );
+
+        if ($existing !== null) {
+            db_query(
+                'UPDATE daily_sales_archival
+                    SET total_transactions = ' . $row['total_transactions'] . ',
+                        total_items_sold = ' . $row['total_items_sold'] . ',
+                        gross_sales = ' . $row['gross_sales'] . ',
+                        total_discount = ' . $row['total_discount'] . ',
+                        net_sales = ' . $row['net_sales'] . ',
+                        total_profit = ' . $row['total_profit'] . ',
+                        archived_at = NOW()
+                  WHERE id = ' . (int)$existing['id'],
+                'logs'
+            );
+        } else {
+            db_query(
+                'INSERT INTO daily_sales_archival
+                    (sales_date, total_transactions, total_items_sold, gross_sales,
+                     total_discount, net_sales, total_profit)
+                 VALUES (' . db_escape($archiveDate) . ', '
+                . $row['total_transactions'] . ', '
+                . $row['total_items_sold'] . ', '
+                . $row['gross_sales'] . ', '
+                . $row['total_discount'] . ', '
+                . $row['net_sales'] . ', '
+                . $row['total_profit'] . ')',
+                'logs'
+            );
         }
+
+        flash('success', 'Daily sales summary for ' . $archiveDate . ' archived (or refreshed) in daily_sales_archival.');
     }
 
     $qs = current_query();
@@ -63,16 +109,20 @@ if ($from > $to) {
 }
 
 // ---------------------------------------------------------------------
-// 1) Daily sales from the database VIEW.
+// 1) Daily sales totals: COUNT + SUM per day over completed sales.
 // ---------------------------------------------------------------------
-$stmt = $store->prepare(
-    'SELECT sales_date, total_transactions, gross_sales, total_discount, net_sales
-       FROM vw_daily_sales
-      WHERE sales_date BETWEEN ? AND ?
-      ORDER BY sales_date DESC'
+$dailyRows = db_rows(
+    "SELECT DATE(t.trans_date) AS sales_date,
+            COUNT(*) AS total_transactions,
+            SUM(t.subtotal) AS gross_sales,
+            SUM(t.discount_amount) AS total_discount,
+            SUM(t.total_amount) AS net_sales
+       FROM transactions t
+      WHERE t.status = 'completed'
+        AND DATE(t.trans_date) BETWEEN " . db_escape($from) . ' AND ' . db_escape($to) . "
+      GROUP BY DATE(t.trans_date)
+      ORDER BY sales_date DESC"
 );
-$stmt->execute([$from, $to]);
-$dailyRows = $stmt->fetchAll();
 
 $totals = [
     'transactions' => 0,
@@ -90,25 +140,24 @@ foreach ($dailyRows as $row) {
 // ---------------------------------------------------------------------
 // 2) Items sold & profit (aggregate over line items + current cost price).
 // ---------------------------------------------------------------------
-$stmt = $store->prepare(
+$itemTotals = db_row(
     "SELECT COALESCE(SUM(ti.quantity), 0) AS items_sold,
             COALESCE(SUM((ti.unit_price - p.cost_price) * ti.quantity), 0) AS profit
        FROM transaction_items ti
        JOIN transactions t ON t.id = ti.transaction_id
        JOIN products p     ON p.id = ti.product_id
       WHERE t.status = 'completed'
-        AND DATE(t.trans_date) BETWEEN ? AND ?"
+        AND DATE(t.trans_date) BETWEEN " . db_escape($from) . ' AND ' . db_escape($to)
 );
-$stmt->execute([$from, $to]);
-$itemTotals = $stmt->fetch();
 $itemsSold = (int)$itemTotals['items_sold'];
 $totalProfit = (float)$itemTotals['profit'];
 $margin = $totals['net'] > 0 ? ($totalProfit / $totals['net']) * 100 : 0.0;
 
 // ---------------------------------------------------------------------
-// 3) Per-day units & profit, merged with the view rows for the table.
+// 3) Per-day units & profit, merged with the daily totals for the table.
 // ---------------------------------------------------------------------
-$stmt = $store->prepare(
+$dayStats = [];
+$dayRows = db_rows(
     "SELECT DATE(t.trans_date) AS sales_date,
             SUM(ti.quantity) AS units_sold,
             SUM((ti.unit_price - p.cost_price) * ti.quantity) AS profit
@@ -116,12 +165,10 @@ $stmt = $store->prepare(
        JOIN transactions t ON t.id = ti.transaction_id
        JOIN products p     ON p.id = ti.product_id
       WHERE t.status = 'completed'
-        AND DATE(t.trans_date) BETWEEN ? AND ?
+        AND DATE(t.trans_date) BETWEEN " . db_escape($from) . ' AND ' . db_escape($to) . "
       GROUP BY DATE(t.trans_date)"
 );
-$stmt->execute([$from, $to]);
-$dayStats = [];
-foreach ($stmt->fetchAll() as $row) {
+foreach ($dayRows as $row) {
     $dayStats[$row['sales_date']] = [
         'units'  => (int)$row['units_sold'],
         'profit' => (float)$row['profit'],
@@ -136,23 +183,32 @@ foreach ($dailyAsc as $row) {
 }
 
 // ---------------------------------------------------------------------
-// 4) Top 5 best sellers from the database VIEW (all-time).
+// 4) Top 5 best sellers (all-time): SUM over sale lines, ordered by units.
 // ---------------------------------------------------------------------
-$topSellers = $store->query(
-    'SELECT id, sku, name, units_sold, revenue
-       FROM vw_top_selling_products'
-)->fetchAll();
+$topSellers = db_rows(
+    'SELECT p.id, p.sku, p.name,
+            SUM(ti.quantity) AS units_sold,
+            SUM(ti.quantity * ti.unit_price) AS revenue
+       FROM transaction_items ti
+       JOIN products p     ON p.id = ti.product_id
+       JOIN transactions t ON t.id = ti.transaction_id
+      WHERE t.status = \'completed\'
+      GROUP BY p.id, p.sku, p.name
+      ORDER BY units_sold DESC
+      LIMIT 5'
+);
 
 // ---------------------------------------------------------------------
 // 5) Archived summaries from the analytics database.
 // ---------------------------------------------------------------------
-$archived = $logs->query(
+$archived = db_rows(
     'SELECT id, sales_date, total_transactions, total_items_sold,
             gross_sales, total_discount, net_sales, total_profit, archived_at
        FROM daily_sales_archival
       ORDER BY sales_date DESC
-      LIMIT 14'
-)->fetchAll();
+      LIMIT 14',
+    'logs'
+);
 
 $rangeLabel = date('d M Y', strtotime($from)) . ' – ' . date('d M Y', strtotime($to));
 
@@ -185,7 +241,7 @@ require __DIR__ . '/../includes/layout/header.php';
 
 <div class="note-box mb-16">
     <strong>Reporting period:</strong> <?= e($rangeLabel) ?>
-    <span class="muted">· Daily totals come from <code>vw_daily_sales</code>; profit uses each product's current cost price.</span>
+    <span class="muted">· Daily totals are grouped from completed sales in the transactions table; profit uses each product's current cost price.</span>
 </div>
 
 <div class="stat-grid">
@@ -250,7 +306,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="card-header">
         <div>
             <h2>Daily sales breakdown</h2>
-            <p>Totals per day from <code>vw_daily_sales</code> merged with line-item profit.</p>
+            <p>Totals per day from completed sales, merged with line-item profit.</p>
         </div>
     </div>
     <?php if (!$dailyRows): ?>
@@ -314,7 +370,7 @@ require __DIR__ . '/../includes/layout/header.php';
         <div class="card-header">
             <div>
                 <h2>Top 5 best-selling products</h2>
-                <p>All-time ranking from <code>vw_top_selling_products</code>.</p>
+                <p>All-time ranking grouped from completed sale lines.</p>
             </div>
         </div>
         <?php if (!$topSellers): ?>
@@ -356,11 +412,10 @@ require __DIR__ . '/../includes/layout/header.php';
         <div class="card-header">
             <div>
                 <h2>End-of-day archive</h2>
-                <p>Calls <code>sp_archive_daily_sales(date)</code> to refresh the summary row in the analytics database.</p>
+                <p>Saves one summary row per day in <code>daily_sales_archival</code> (analytics database).</p>
             </div>
         </div>
         <form method="post" action="<?= e(base_url('reports/sales.php' . (current_query() !== '' ? '?' . current_query() : ''))) ?>">
-            <?= csrf_field() ?>
             <input type="hidden" name="action" value="archive">
             <div class="form-grid">
                 <div class="form-group">
@@ -375,9 +430,7 @@ require __DIR__ . '/../includes/layout/header.php';
             </div>
         </form>
         <div class="note-box">
-            <strong>Safe to re-run.</strong> Archiving the same date again recalculates the row from the current
-            completed transactions and updates the existing summary (upsert) — no duplicates are created.
-            The stored procedure runs in its own transaction and spans both databases atomically.
+            <strong>Safe to re-run.</strong> Archiving the same date again recalculates the totals from the current completed transactions and updates the existing summary row — no duplicates are created.
         </div>
     </div>
 </div>

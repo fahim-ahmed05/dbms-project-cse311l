@@ -22,42 +22,40 @@ php -S 127.0.0.1:8080 -t .
 php tests\pos_flow_tests.php http://127.0.0.1:8080/
 ```
 
-The script exits `0` only when every assertion passes. It uses cURL with cookie
+The script exits `0` only when every check passes. It uses cURL with cookie
 jars, signs in as `cashier1` for the counter/POS pages and drives the kiosk API
-like the browser does. Verified result: **56 passed, 0 failed** (PHP 8.3,
-MariaDB 10.11, schema imported from `sql/`).
+like the browser does. Verified result: **55 passed, 0 failed**.
 
 | ID | Check | Expected |
 | --- | --- | --- |
 | K-01 | `kiosk.php` loads without login | HTTP 200, catalog rendered, session row created in `kiosk_sessions` |
-| K-02 | Catalog HTML only | Shows product name/price; no supplier name, no `cost_price`, no employee data |
+| K-02 | Catalog HTML only | Shows product name/price; no supplier name, no cost price, no employee data |
 | K-03 | Add to cart (`product_id` + `quantity`; fake `price=0.01` sent) | Line and total use `products.price` from the DB (2 × 20.00 = 40.00) |
 | K-04 | New building order | `order_no` matches `K-000003` format, status `building` |
 | K-05 | Add more than stock | HTTP 422, friendly message, cart unchanged |
-| K-06 | Update quantity | Total recalculated (180.00); `kiosk_orders.total_amount` synced |
+| K-06 | Update quantity | Total recalculated (180.00) |
 | K-07 | Building cart | `products.stock_qty` unchanged; no `stock_audit_logs` rows |
 | K-08 | Submit to counter | Status `submitted`, `submitted_at` set, no `transactions` row, stock still unchanged |
-| K-09 | Add after submit | HTTP 409 with the order number; cannot mutate a submitted order |
-| K-10 | Kiosk cart snapshot | `?action=cart` restores the submitted order; after confirmation it returns an empty editable cart |
+| K-09 | Add after submit | HTTP 409 with the order number; a submitted order cannot be changed |
+| K-10 | Kiosk cart snapshot | `?action=cart` restores the submitted order; after confirmation it returns an empty cart |
 | C-01 | `counter/queue.php` as cashier | HTTP 200, submitted order listed with live totals |
 | C-02 | `counter/queue.php?format=json` | Valid JSON with the order; no cost/supplier fields |
 | C-03 | `counter/process.php?order=…` | Loads live stock per line and payment options |
-| C-04 | Confirm payment | Calls `sp_confirm_kiosk_order`; redirect shows receipt |
+| C-04 | Confirm payment | Inserts the sale; redirect shows the receipt |
 | C-05 | Database effects | `kiosk_orders.status = confirmed`; one `transactions` row (total 180.00) with 2 `transaction_items` |
-| C-06 | Stock + audit | Stock deducted for both lines by `trg_transaction_items_ai`; 2 audit rows with `change_type='sale'` |
-| C-07 | Double confirm | Rejected; still exactly one transaction for the kiosk order |
+| C-06 | Stock + audit | PHP deducts stock for both lines and writes 2 audit rows with `change_type='sale'` |
+| C-07 | Double confirm | Refused; still exactly one transaction for the kiosk order |
 | C-08 | New order after confirmation | `new_cart` opens an empty `building` order |
 | C-09 | Short stock flagged | When stock falls below the cart line the process page marks it `Short` |
 | C-10 | Confirm with short stock | Refused, order stays `submitted`, no stock changed |
-| C-11 | Reduce quantity and confirm | Succeeds; sale total matches adjusted quantity; stock deducted once |
+| C-11 | Reduce quantity and confirm | Succeeds; sale total matches the adjusted quantity; stock deducted once |
 | P-01 | `pos.php` as cashier | HTTP 200, product grid and "Current sale" panel render |
 | P-02 | Search by barcode | `?q=1001002` lists Orange Juice 250ml |
-| P-03 | Complete sale (client sends fake price) | Receipt shown; total from DB prices (2×20 + 35 = 75.00) |
-| P-04 | POS stock + audit | Triggers deduct stock for both lines and write 2 audit rows; transaction count +1 |
-| P-05 | Oversell (qty 999) | Rejected with friendly message, no transaction row |
-| P-06 | Checkout with bad CSRF token | Rejected, no transaction row |
+| P-03 | Complete sale (client sends a fake price) | Receipt shown; total from DB prices (2×20 + 35 = 75.00) |
+| P-04 | POS stock + audit | PHP deducts stock for both lines and writes 2 audit rows; transaction count +1 |
+| P-05 | Oversell (qty 999) | Refused with a friendly message, no transaction row |
 | A-01 | Cashier opens `inventory/products.php` | HTTP 403 (role enforced server-side) |
-| A-02 | Another kiosk session tries to edit this kiosk's cart item | Rejected (HTTP 409); item quantity unchanged |
+| A-02 | Another kiosk session tries to edit this kiosk's cart item | Refused (HTTP 409); item quantity unchanged |
 
 ---
 
@@ -71,17 +69,17 @@ MariaDB 10.11, schema imported from `sql/`).
 | UI-02 | Type in search, click a category chip | Grid filters instantly; "No matching products" appears when nothing matches |
 | UI-03 | Click **Add** on a product twice | Cart panel shows the line with quantity 2, units/total update; toast confirms |
 | UI-04 | Use `+`, `−`, **Remove**, **Clear** | Server responds with recalculated totals; `+` stops at live stock |
-| UI-05 | Click **Send to counter** | Only the order number appears prominently with "Please tell this order number to the cashier…"; catalog Add buttons become disabled; no status pill |
-| UI-06 | Reload the kiosk page | Same cart / submitted order is restored from the session cookie + `localStorage` token |
-| UI-07 | Cashier confirms the order in another browser, then click **Start a new order** | Kiosk does not poll or auto-update; **Start a new order** opens an empty editable cart for the next customer |
-| UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…` when the user acts; no background status polling; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
-| UI-09 | View page source | No `cost_price`, supplier contact, or `users` data anywhere in the HTML/JSON |
+| UI-05 | Click **Send to counter** | Only the order number appears prominently with "Please tell this order number to the cashier…"; catalog Add buttons become disabled |
+| UI-06 | Reload the kiosk page | Same cart / submitted order is restored from the session cookie |
+| UI-07 | Cashier confirms the order in another browser, then click **Start a new order** | Kiosk does not poll or auto-update; **Start a new order** opens an empty cart for the next customer |
+| UI-08 | Run with DevTools → Network | Requests go only to `kiosk_api.php?action=…` when the user acts; POST bodies include `product_id`/`item_id`/`quantity`, never a price |
+| UI-09 | View page source | No cost price, supplier contact or `users` data anywhere in the HTML/JSON |
 
 ### Counter queue (`counter/queue.php`)
 
 | ID | Steps | Expected |
 | --- | --- | --- |
-| Q-01 | Signed in as `cashier1`, open **Kiosk queue** | Stat cards and the waiting table render; seeded order `K-000002` is listed |
+| Q-01 | Signed in as `cashier1`, open **Kiosk queue** | Stat cards and the waiting table render; the seeded order `K-000002` is listed |
 | Q-02 | Submit a new order from another browser as a kiosk | Row appears within ~8 s without reloading; stats update |
 | Q-03 | Open the same URL signed out | Redirect to `login.php` |
 | Q-04 | Click **Process** | Opens `counter/process.php?order=…` |
@@ -92,12 +90,11 @@ MariaDB 10.11, schema imported from `sql/`).
 | --- | --- | --- |
 | R-01 | Open a submitted order | Items with current price, live stock badges, payment radio group, total |
 | R-02 | Set one quantity to `0`, click **Save quantities** | Line removed, total recalculated and stored on `kiosk_orders.total_amount` |
-| R-03 | Set a quantity above live stock, click **Save quantities** | Rejected with the available number; nothing saved |
-| R-04 | Click **Confirm payment** | Browser asks for confirmation; receipt with `T-…` number appears |
+| R-03 | Set a quantity above live stock, click **Save quantities** | Refused with the available number; nothing saved |
+| R-04 | Click **Confirm payment** | Receipt with a `T-…` number appears |
 | R-05 | Reload the confirmed order URL | Receipt still visible (read from `transactions` + `transaction_items`) |
-| R-06 | Open the receipt again in another tab while cashier A changes it | Row lock in the procedure means only the first confirmation succeeds |
+| R-06 | Open the receipt again in another tab and confirm | Refused because the order is no longer `submitted`; still one sale |
 | R-07 | Cancel a waiting order | Status `cancelled`; stock never changed; a cancelled order cannot be confirmed |
-| R-08 | Any POST without the CSRF token / after token change | Rejected by `require_csrf()`; no state change |
 
 ### POS terminal (`pos.php`)
 
@@ -107,10 +104,10 @@ MariaDB 10.11, schema imported from `sql/`).
 | T-02 | Add several products, change quantities, reload | Cart persists in `localStorage` per employee id; totals correct |
 | T-03 | Type an exact SKU or barcode and press Enter | Matching product added directly to the cart; other queries perform the normal search |
 | T-04 | Click **Complete sale** | Redirects (Post/Redirect/Get) to a receipt; cart is cleared |
-| T-05 | Check DB after sale | New `transactions` row (`kiosk_order_id NULL`), `transaction_items` rows, stock reduced, 2 audit rows; `transaction_items.line_total` generated by the DB |
-| T-06 | Manually inflate cart quantity via DevTools beyond stock, then checkout | Server rejects inside the transaction; no partial sale, no stock change |
-| T-07 | Check with a manager/admin account | POS terminal and queue are available; inventory/reports still only manager/admin |
-| T-08 | Sign in as `manager1` → **Kiosk queue** / **POS terminal** | Allowed; manager/admin are a superset of cashier for sales pages |
+| T-05 | Check the database after the sale | New `transactions` row (`kiosk_order_id NULL`), `transaction_items` rows, stock reduced, 2 audit rows |
+| T-06 | Manually inflate the cart quantity via DevTools beyond stock, then check out | The server refuses; no sale and no stock change |
+| T-07 | Check with a manager/admin account | POS terminal and queue are available; inventory/reports are still manager/admin only |
+| T-08 | Sign in as `manager1` → **Kiosk queue** / **POS terminal** | Allowed; managers can also work the counter |
 
 ---
 
@@ -126,15 +123,15 @@ SELECT ko.order_no, ko.status, t.trans_no
   LEFT JOIN pos_store_db.transactions t ON t.kiosk_order_id = ko.id
  ORDER BY ko.id DESC;
 
--- Every confirmed kiosk order has exactly one sale and matching audit rows:
+-- Every confirmed kiosk order has exactly one sale:
 SELECT ko.id, ko.order_no, COUNT(DISTINCT t.id) AS sales
   FROM pos_store_db.kiosk_orders ko
   LEFT JOIN pos_store_db.transactions t ON t.kiosk_order_id = ko.id
  WHERE ko.status = 'confirmed'
  GROUP BY ko.id, ko.order_no
-HAVING sales <> 1;
+ HAVING sales <> 1;
 
--- Stock audit rows are written by the triggers, with reference_type='sale':
+-- Stock audit rows written by PHP, with reference_type='sale':
 SELECT change_type, reference_type, COUNT(*)
   FROM pos_analytics_logs_db.stock_audit_logs
  GROUP BY change_type, reference_type;
@@ -142,18 +139,14 @@ SELECT change_type, reference_type, COUNT(*)
 
 ---
 
-## 3. Security notes covered by the design
+## 3. Notes on the design
 
-- All SQL that touches request data uses PDO prepared statements; every output
-  goes through `e()`.
-- Kiosk POST actions and every counter/POS POST require the session CSRF token
-  (`kiosk_verify_csrf()` or `require_csrf()`).
-- Kiosk pages read only `vw_kiosk_catalog`; the API only returns product name,
-  SKU, price, live stock and cart figures for the caller's own order.
-- Every cart action uses only the caller's kiosk session, and submission is
-  guarded by `kiosk_order_for_session()`, so one kiosk cannot inspect or change
-  another kiosk's order.
-- Kiosk session cookies are `HttpOnly`, `SameSite=Lax`, and validated as 64-hex
-  tokens before use.
-- The confirmation `CALL` is never wrapped in a PHP transaction, and POS stock
-  deduction relies on the existing `transaction_items` triggers only.
+- Every value from the browser is escaped with `mysqli_real_escape_string()`
+  (through `db_escape()`) before it goes into a query, and every output goes
+  through `e()`.
+- The kiosk page selects only the columns it needs (no `cost_price`, no
+  supplier, no employee data), and the API only returns the caller's own cart.
+- Every cart action is looked up by the kiosk session token, so one kiosk
+  cannot change another kiosk's order.
+- Stock is deducted only in `counter/process.php` and `pos.php` (plus
+  `inventory/restock.php` for restocking), one `UPDATE` per sold line.

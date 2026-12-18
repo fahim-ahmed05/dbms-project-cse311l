@@ -4,14 +4,12 @@
  *
  * Owner: Jubaer Alam.
  *
- * Read-only view over pos_analytics_logs_db.stock_audit_logs. Rows are
- * written automatically by the database triggers, never by this page.
+ * Read-only list of pos_analytics_logs_db.stock_audit_logs. Rows are written
+ * by the POS terminal, counter confirmation, restock page and product form.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
-
-$logs = db_logs();
 
 $q = input_string($_GET, 'q');
 $changeType = input_string($_GET, 'change_type');
@@ -24,8 +22,8 @@ if (!in_array($changeType, $changeTypes, true)) {
     $changeType = '';
 }
 
-// reference_type values written by trg_products_au.
-$sources = ['sale', 'void', 'manual'];
+// reference_type values written by the sale and restock pages.
+$sources = ['sale', 'void', 'manual', 'product'];
 if (!in_array($source, $sources, true)) {
     $source = '';
 }
@@ -41,42 +39,34 @@ if ($from !== '' && $to !== '' && $from > $to) {
 }
 
 $where = [];
-$params = [];
 
 if ($q !== '') {
-    $where[] = '(product_name_snapshot LIKE ? OR notes LIKE ?)';
-    $like = '%' . $q . '%';
-    $params[] = $like;
-    $params[] = $like;
+    $like = db_escape('%' . $q . '%');
+    $where[] = '(product_name_snapshot LIKE ' . $like . ' OR notes LIKE ' . $like . ')';
 }
 if ($changeType !== '') {
-    $where[] = 'change_type = ?';
-    $params[] = $changeType;
+    $where[] = 'change_type = ' . db_escape($changeType);
 }
 if ($source !== '') {
-    $where[] = 'reference_type = ?';
-    $params[] = $source;
+    $where[] = 'reference_type = ' . db_escape($source);
 }
 if ($from !== '') {
-    $where[] = 'DATE(created_at) >= ?';
-    $params[] = $from;
+    $where[] = 'DATE(created_at) >= ' . db_escape($from);
 }
 if ($to !== '') {
-    $where[] = 'DATE(created_at) <= ?';
-    $params[] = $to;
+    $where[] = 'DATE(created_at) <= ' . db_escape($to);
 }
 
 $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
-$summaryStmt = $logs->prepare(
+$summary = db_row(
     "SELECT COUNT(*) AS matching_events,
             COALESCE(SUM(CASE WHEN quantity_change > 0 THEN quantity_change ELSE 0 END), 0) AS units_added,
             COALESCE(SUM(CASE WHEN quantity_change < 0 THEN -quantity_change ELSE 0 END), 0) AS units_removed,
             COUNT(DISTINCT product_id) AS distinct_products
-       FROM stock_audit_logs{$whereSql}"
+       FROM stock_audit_logs{$whereSql}",
+    'logs'
 );
-$summaryStmt->execute($params);
-$summary = $summaryStmt->fetch();
 
 $totalRows = (int)$summary['matching_events'];
 $perPage = 20;
@@ -87,25 +77,19 @@ if ($page > $totalPages) {
 }
 $offset = ($page - 1) * $perPage;
 
-$sql = "SELECT id, product_id, product_name_snapshot, change_type, quantity_change,
-               stock_before, stock_after, reference_type, reference_id, notes, created_at
-          FROM stock_audit_logs{$whereSql}
-         ORDER BY id DESC
-         LIMIT ? OFFSET ?";
-$stmt = $logs->prepare($sql);
-$bindIndex = 1;
-foreach ($params as $param) {
-    $stmt->bindValue($bindIndex++, $param);
-}
-$stmt->bindValue($bindIndex++, $perPage, PDO::PARAM_INT);
-$stmt->bindValue($bindIndex, $offset, PDO::PARAM_INT);
-$stmt->execute();
-$rows = $stmt->fetchAll();
+$rows = db_rows(
+    "SELECT id, product_id, product_name_snapshot, change_type, quantity_change,
+            stock_before, stock_after, reference_type, reference_id, notes, created_at
+       FROM stock_audit_logs{$whereSql}
+      ORDER BY id DESC
+      LIMIT {$perPage} OFFSET {$offset}",
+    'logs'
+);
 
 $hasFilters = $q !== '' || $changeType !== '' || $source !== '' || $from !== '' || $to !== '';
 
 $page_title = 'Stock audit log';
-$page_subtitle = 'Every stock movement recorded automatically by the database triggers, newest first.';
+$page_subtitle = 'Every stock movement recorded by the application, newest first.';
 $active_nav = 'logs.stock';
 $page_actions = '<a class="btn btn-secondary" href="' . e(base_url('logs/login_logs.php')) . '">Login activity</a>'
               . '<a class="btn btn-secondary" href="' . e(base_url('reports/sales.php')) . '">Sales report</a>';

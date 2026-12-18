@@ -67,7 +67,6 @@ if ($user && has_role(['manager', 'admin'])) {
     if (has_role('admin')) {
         $navSections['Administration'] = [
             ['key' => 'admin.users', 'label' => 'User accounts', 'href' => 'admin/users.php', 'icon' => 'users'],
-            ['key' => 'admin.db_status', 'label' => 'Database status', 'href' => 'admin/db_status.php', 'icon' => 'database'],
         ];
     }
 } elseif ($user && has_role(['cashier'])) {
@@ -142,7 +141,6 @@ if ($user && has_role(['manager', 'admin'])) {
                     <span data-theme-icon aria-hidden="true">◐</span>
                 </button>
                 <form method="post" action="<?= e(base_url('logout.php')) ?>" class="logout-form">
-                    <?= csrf_field() ?>
                     <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
                 </form>
             </div>

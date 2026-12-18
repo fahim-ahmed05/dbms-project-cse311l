@@ -1,19 +1,23 @@
 <?php
 /**
- * Inventory — low-stock reorder dashboard.
- * Reads the pre-compiled database VIEW vw_low_stock (product + supplier
- * contact) and never touches cost_price or writes anything.
+ * Inventory - low-stock reorder dashboard.
+ *
+ * Lists active products whose stock is at or below the minimum alert level,
+ * together with the supplier contact for reordering.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
-$items = $store->query(
-    'SELECT id, sku, name, stock_qty, min_stock_alert,
-            supplier_name, supplier_phone, supplier_email
-       FROM vw_low_stock'
-)->fetchAll();
+$items = db_rows(
+    'SELECT p.id, p.sku, p.name, p.stock_qty, p.min_stock_alert,
+            s.company_name AS supplier_name, s.phone AS supplier_phone,
+            s.email AS supplier_email
+       FROM products p
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+      WHERE p.is_active = 1 AND p.stock_qty <= p.min_stock_alert
+      ORDER BY p.stock_qty ASC, p.name ASC'
+);
 
 $outOfStock = 0;
 $totalShortfall = 0;
@@ -38,7 +42,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="stat-card accent-red">
         <div class="stat-label">Items needing reorder</div>
         <div class="stat-value"><?= count($items) ?></div>
-        <div class="stat-hint">From <code>vw_low_stock</code></div>
+        <div class="stat-hint">Products below minimum level</div>
     </div>
     <div class="stat-card accent-amber">
         <div class="stat-label">Out of stock</div>
@@ -52,7 +56,7 @@ require __DIR__ . '/../includes/layout/header.php';
     </div>
     <div class="stat-card">
         <div class="stat-label">Refresh</div>
-        <div class="stat-value" style="font-size:17px">Live view</div>
+        <div class="stat-value" style="font-size:17px">Live list</div>
         <div class="stat-hint">Recalculated on every page load</div>
     </div>
 </div>

@@ -4,14 +4,12 @@
  *
  * Owner: Jubaer Alam.
  *
- * Read-only view over pos_analytics_logs_db.user_login_logs. Rows are written
+ * Read-only listing of pos_analytics_logs_db.user_login_logs. Rows are written
  * by login.php, logout.php and auth_attempt() in includes/auth.php.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
-
-$logs = db_logs();
 
 $q = input_string($_GET, 'q');
 $eventType = input_string($_GET, 'event_type');
@@ -34,38 +32,31 @@ if ($from !== '' && $to !== '' && $from > $to) {
 }
 
 $where = [];
-$params = [];
 
 if ($q !== '') {
-    $where[] = '(username LIKE ? OR ip_address LIKE ?)';
-    $like = '%' . $q . '%';
-    $params[] = $like;
-    $params[] = $like;
+    $like = db_escape_logs('%' . $q . '%');
+    $where[] = '(username LIKE ' . $like . ' OR ip_address LIKE ' . $like . ')';
 }
 if ($eventType !== '') {
-    $where[] = 'event_type = ?';
-    $params[] = $eventType;
+    $where[] = 'event_type = ' . db_escape_logs($eventType);
 }
 if ($from !== '') {
-    $where[] = 'DATE(event_at) >= ?';
-    $params[] = $from;
+    $where[] = 'DATE(event_at) >= ' . db_escape_logs($from);
 }
 if ($to !== '') {
-    $where[] = 'DATE(event_at) <= ?';
-    $params[] = $to;
+    $where[] = 'DATE(event_at) <= ' . db_escape_logs($to);
 }
 
 $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
-$summaryStmt = $logs->prepare(
+$summary = db_row(
     "SELECT COUNT(*) AS matching_events,
             COALESCE(SUM(CASE WHEN event_type = 'login' THEN 1 ELSE 0 END), 0) AS successful_logins,
             COALESCE(SUM(CASE WHEN event_type = 'failed_login' THEN 1 ELSE 0 END), 0) AS failed_attempts,
             COALESCE(SUM(CASE WHEN event_type = 'logout' THEN 1 ELSE 0 END), 0) AS sign_outs
-       FROM user_login_logs{$whereSql}"
+       FROM user_login_logs{$whereSql}",
+    'logs'
 );
-$summaryStmt->execute($params);
-$summary = $summaryStmt->fetch();
 
 $totalRows = (int)$summary['matching_events'];
 $perPage = 20;
@@ -76,19 +67,13 @@ if ($page > $totalPages) {
 }
 $offset = ($page - 1) * $perPage;
 
-$sql = "SELECT id, user_id, username, event_type, ip_address, user_agent, event_at
-          FROM user_login_logs{$whereSql}
-         ORDER BY id DESC
-         LIMIT ? OFFSET ?";
-$stmt = $logs->prepare($sql);
-$bindIndex = 1;
-foreach ($params as $param) {
-    $stmt->bindValue($bindIndex++, $param);
-}
-$stmt->bindValue($bindIndex++, $perPage, PDO::PARAM_INT);
-$stmt->bindValue($bindIndex, $offset, PDO::PARAM_INT);
-$stmt->execute();
-$rows = $stmt->fetchAll();
+$rows = db_rows(
+    "SELECT id, user_id, username, event_type, ip_address, user_agent, event_at
+       FROM user_login_logs{$whereSql}
+      ORDER BY id DESC
+      LIMIT {$perPage} OFFSET {$offset}",
+    'logs'
+);
 
 $hasFilters = $q !== '' || $eventType !== '' || $from !== '' || $to !== '';
 
@@ -153,7 +138,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="stat-card">
         <div class="stat-label">Sign-outs</div>
         <div class="stat-value"><?= (int)$summary['sign_outs'] ?></div>
-        <div class="stat-hint">Manual and timed-out sessions</div>
+        <div class="stat-hint">Completed sign-outs</div>
     </div>
 </div>
 

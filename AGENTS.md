@@ -22,11 +22,28 @@ audit logs and sales reports.
 1. Use **at least two databases**, each with several tables.
 2. Stack is limited to **HTML + CSS + PHP + JavaScript** (no framework).
 
+### Course scope (the "lab notes" rule)
+
+This version of the project deliberately uses **only** the SQL and PHP taught in
+the CSE311L lab manuals and PHP notes (Labs 01–05 + Lab 10):
+
+- SQL: `CREATE TABLE`, `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `NOT NULL`,
+  `DEFAULT`, `AUTO_INCREMENT`, `SELECT ... WHERE`, `JOIN`, `GROUP BY`,
+  subqueries, `INSERT`, `UPDATE`, `DELETE`.
+- PHP: `mysqli_connect()`, `mysqli_query()`, `mysqli_fetch_array()`,
+  `mysqli_real_escape_string()`, `password_hash()` / `password_verify()`,
+  sessions, `include` / `require`, `header('Location: ...')`.
+
+**Do not add:** views, triggers, stored procedures/functions, events, PDO,
+prepared statements, transactions, CSRF tokens, brute-force lockout, idle
+timeouts, generated columns, `ENUM` or `CHECK` constraints. If a feature needs
+one of these, write it as ordinary PHP with plain SQL instead.
+
 ### Team
 
 | Member | Owns |
 | --- | --- |
-| Fahim Ahmed | Database schema, triggers, views, procedures, two-DB connection layer, authentication and role-based access (login, session/auth helpers) |
+| Fahim Ahmed | Database schema, two-database mysqli connection layer, authentication and role-based access (login, session/auth helpers) |
 | Ariful Anam Afridi | Kiosk UI (HTML/CSS/JS), cart interactions, cart AJAX endpoints, counter queue, cashier checkout / confirmation flow |
 | Jubaer Alam | Inventory module, audit logging, sales reports, shared layout/styling, testing and documentation |
 
@@ -36,27 +53,27 @@ audit logs and sales reports.
 
 | Path | Contents |
 | --- | --- |
+| `TODO.md` | Progress tracker for the lab-notes rewrite |
 | `proposal.md` | Revised project proposal (scope, features, kiosk flow, architecture, responsibilities) |
 | `.gitignore` | Files that must stay local (`.temp/`, real credentials, logs, OS/IDE files, scratch output) |
 | `config/config.example.php` | **Commit this.** Copy to `config/config.php` and fill in real DB credentials; the real file is ignored |
-| `sql/pos_analytics_logs_db.sql` | Analytics/logging schema (3 tables) — import first |
-| `sql/pos_store_db.sql` | Operational schema (9 tables, 5 views, 4 triggers, 2 procedures) |
-| `sql/analytics_routines.sql` | `sp_archive_daily_sales` — import third |
+| `sql/pos_analytics_logs_db.sql` | Log/report schema (3 tables) — import first |
+| `sql/pos_store_db.sql` | Operational schema (9 tables) |
 | `sql/seed_data.sql` | Demo data — import last |
 | `sql/README.md` | Import instructions and smoke test |
 | `erd/ERD.md` | Figure index, legend, relationship notes and regeneration steps |
 | `erd/erd-chen-classical.dot` | **Classical Chen ERD source** — all relationships solid, uniform styling |
 | `erd/erd-chen-classical.svg`, `.png` | **ERD figure** — double lines = total participation |
 | `erd/erd-chen-classical-clean.svg`, `erd/add_double_lines.py` | Intermediate SVG and script that adds the double strokes |
-| `SCHEMA.md` | **Relational schema** in textbook notation — relations, keys, FKs, views, triggers, procedures |
+| `SCHEMA.md` | **Relational schema** in textbook notation — relations, keys, FKs only |
 | `erd/generate_schema_diagram.py` | Generates `erd/schema-diagram.dot` from the table definitions |
 | `erd/schema-diagram.dot`, `.svg`, `.png` | Relational schema diagram (tables with PK/UQ/FK, grouped by database) |
 
 ### Git: what to commit
 
-**Commit:** `README.md`, `AGENTS.md`, `proposal.md`, `SCHEMA.md`, `.gitignore`,
-`config/config.example.php`, `setup.cmd`, `start.cmd`, everything under `sql/`
-and `erd/`, and the application source files.
+**Commit:** `README.md`, `AGENTS.md`, `TODO.md`, `proposal.md`, `SCHEMA.md`,
+`.gitignore`, `config/config.example.php`, `setup.cmd`, `start.cmd`,
+everything under `sql/` and `erd/`, and the application source files.
 
 **Never commit:** `.temp/` (and `temp/` / `tmp/`), `xampp/` or `downloads/`
 (created by `setup.cmd`), `config/config.php` or any file containing real DB
@@ -72,17 +89,16 @@ If you create a new credentials file with a different name, add it to
 
 - XAMPP is installed via **scoop** at
   `C:\Users\Fahim\scoop\apps\xampp\current\mysql\bin`.
-- Both databases must be on the **same MariaDB/MySQL server instance** and use
-  **InnoDB**. This is what makes a single transaction cover both schemas.
+- Both databases live on the **same MariaDB server instance** and use **InnoDB**.
 - Import order is strict:
 
 ```powershell
 $mysql = "C:\Users\Fahim\scoop\apps\xampp\current\mysql\bin\mysql.exe"
-# 1) pos_analytics_logs_db.sql  2) pos_store_db.sql
-# 3) analytics_routines.sql     4) seed_data.sql
+# 1) pos_analytics_logs_db.sql  2) pos_store_db.sql  3) seed_data.sql
 ```
 
-- Demo accounts: `admin` (Imrul Kader), `cashier1` (Rakib Hossain), `manager1` (Bashar Islam) - all password `admin123`.
+- Demo accounts: `admin` (Imrul Kader), `cashier1` (Rakib Hossain),
+  `manager1` (Bashar Islam) - all password `admin123`.
 - The whole SQL set has been imported and smoke-tested against MariaDB 10.4.32.
 
 ---
@@ -94,36 +110,34 @@ $mysql = "C:\Users\Fahim\scoop\apps\xampp\current\mysql\bin\mysql.exe"
 `users`, `categories`, `suppliers`, `products`, `kiosk_sessions`,
 `kiosk_orders`, `kiosk_order_items`, `transactions`, `transaction_items`
 
-**Views**
-
-- `vw_low_stock` — reorder dashboard (product + supplier contact)
-- `vw_kiosk_catalog` — restricted public catalog; **no cost price, no supplier data**
-- `vw_kiosk_pending_orders` — counter queue of `submitted` kiosk orders
-- `vw_daily_sales`, `vw_top_selling_products` — reports
-
-**Triggers**
-
-- `trg_transaction_items_bi` — rejects non-positive quantity / insufficient stock
-- `trg_transaction_items_ai` — deducts stock, writes an audit row
-- `trg_transaction_items_ad` — restocks when a sale line is deleted (void)
-- `trg_products_au` — audits manual stock changes; uses `@pos_ctx_type` /
-  `@pos_ctx_id` so sale deductions are not double-logged as manual edits
-
-**Procedures**
-
-- `sp_submit_kiosk_order(order_id)` — rejects empty carts, assigns order number,
-  sets status `submitted`
-- `sp_confirm_kiosk_order(order_id, cashier_id, payment_method)` — locks the
-  order, creates the sale, fires the stock triggers, marks it `confirmed`, all
-  in one transaction with `ROLLBACK` on any error
+Plain tables with primary keys, foreign keys and unique keys only. There are no
+views, triggers, stored procedures, generated columns or `ENUM`/`CHECK`
+constraints. `role`, `status`, `payment_method` and `change_type` are plain
+`VARCHAR` columns validated in PHP.
 
 ### `pos_analytics_logs_db` (history / reports)
 
 `stock_audit_logs`, `user_login_logs`, `daily_sales_archival`
 
 These tables are **deliberately decoupled**: no cross-database foreign keys.
-They keep a `product_id` value plus `reference_type` / `reference_id` and are
-append-only.
+They keep a `product_id` value plus `reference_type` / `reference_id`.
+`daily_sales_archival.sales_date` is `UNIQUE` so each day has at most one row.
+
+### Where the logic lives
+
+| Logic | File |
+| --- | --- |
+| Product list, filters, pagination | `inventory/products.php`, `pos.php` |
+| Kiosk catalog (`products JOIN categories`, active and in stock) | `kiosk.php` |
+| Cart add / update / remove / submit | `includes/kiosk.php`, `kiosk_api.php` |
+| Counter queue (`GROUP BY` over `kiosk_orders` + `kiosk_order_items`) | `counter/queue.php` |
+| Sale confirmation (sale + items + stock update + audit rows) | `counter/process.php` |
+| POS checkout (sale + items + stock update + audit rows) | `pos.php` |
+| Opening stock and restock (stock update + audit row) | `inventory/product_form.php`, `inventory/restock.php` |
+| Low-stock list (`products JOIN suppliers`) | `inventory/low_stock.php`, `index.php` |
+| Daily sales, top sellers, archive (`UPDATE` or `INSERT`) | `reports/sales.php` |
+| Log viewers | `logs/stock_audit.php`, `logs/login_logs.php` |
+| Login, failed login, logout rows | `includes/auth.php`, `logout.php` |
 
 ---
 
@@ -131,40 +145,48 @@ append-only.
 
 1. **Kiosk carts never change stock.** Creating or submitting a
    `kiosk_order_items` row must not touch `products.stock_qty`.
-2. **Stock changes only through `transaction_items` inserts/deletes** (or an
-   explicit manager restock). Do not deduct stock in PHP.
-3. **All kiosk confirmations go through `sp_confirm_kiosk_order`.** Do not
-   reimplement the conversion in PHP. Do **not** wrap the `CALL` in a PHP
-   `beginTransaction()` — the procedure manages its own transaction.
+2. **Stock changes only in these four places:** `counter/process.php`, `pos.php`,
+   `inventory/restock.php` and the opening-stock step in
+   `inventory/product_form.php`. Each one reads the old `stock_qty`, writes the
+   new value with `UPDATE products SET stock_qty = ...`, and inserts one
+   `stock_audit_logs` row with before/after values.
+3. **All kiosk confirmations go through `counter/process.php`.** Check the order
+   is still `submitted` and that stock is enough before inserting anything.
+   Never deduct stock in `includes/kiosk.php`.
 4. **Prices come from the database.** The browser sends only `product_id` and
    `quantity`. Never trust a client-supplied price.
-5. **The kiosk reads only `vw_kiosk_catalog`.** Never expose `cost_price`,
-   supplier details, employee data, or admin pages to a kiosk session.
+5. **The kiosk selects only safe columns** (`id, sku, name, description, price`,
+   category name). Never select or show `cost_price`, supplier details or
+   employee data on `kiosk.php` / `kiosk_api.php`.
 6. **Kiosks are anonymous.** Identify them with `kiosk_sessions.session_token`
-   (cookie/localStorage), not a `users` account.
+   (cookie), not a `users` account.
 7. **Roles:** cashiers → POS counter + kiosk queue only; managers/admins →
-   inventory, pricing, reports, logs. Enforce in PHP on every page, not just in
-   the navigation menu.
-8. **Keep both databases on one server with InnoDB** or the atomicity guarantee
-   is lost.
-9. **Use prepared statements** (PDO/MySQLi) for every query that contains user
-   input. `password_hash()` / `password_verify()` for passwords only.
-10. `transaction_items.line_total` is a **generated column** — never insert or
-    update it directly.
+   inventory, pricing, reports, logs; admin only → user accounts. Enforce in PHP
+   on every page with `require_role([...])`, not just in the navigation menu.
+8. **Escape every value from the browser** with `db_escape()` /
+   `db_escape_logs()` (`mysqli_real_escape_string()`) before putting it in a SQL
+   string; cast numbers with `(int)` / `(float)`. Use `e()` for every HTML output.
+   `password_hash()` / `password_verify()` for passwords only.
+9. **The `line_total` of a transaction line is not stored** — reports compute
+   `quantity * unit_price` in the `SELECT`.
+10. **Do not bring back** views, triggers, procedures, PDO, prepared statements,
+    `beginTransaction()`, CSRF tokens, lockout or session timeouts.
 
 ---
 
 ## 6. Kiosk → counter flow (agreed behaviour)
 
-1. Session created → `kiosk_sessions`, token in browser.
-2. Customer browses `vw_kiosk_catalog` and adds items via AJAX →
-   `kiosk_order_items` under a `building` order.
-3. "Send to Counter" → `sp_submit_kiosk_order` → status `submitted`, order
-   number like `K-000007`; **stock still untouched**.
-4. Counter queue (`vw_kiosk_pending_orders`) auto-refreshes for cashiers.
-5. Cashier reviews live stock, may adjust short items, picks payment method.
-6. Cashier confirms → `sp_confirm_kiosk_order` → one transaction → sale +
-   stock deduction + audit + status `confirmed`.
+1. Session created → `kiosk_sessions` row, token in a cookie.
+2. Customer browses the catalog and adds items via AJAX → `kiosk_order_items`
+   under a `building` order. Stock is never touched.
+3. "Send to Counter" → status `submitted`, order number like `K-000007`; **stock
+   still untouched**.
+4. Counter queue (`counter/queue.php`, `?format=json`) auto-refreshes for
+   cashiers.
+5. Cashier reviews live stock, may adjust short items, picks a payment method.
+6. Cashier confirms → `counter/process.php` inserts `transactions` and
+   `transaction_items`, updates `products.stock_qty`, inserts one
+   `stock_audit_logs` row per line and sets the kiosk order to `confirmed`.
 7. Kiosk shows the order number and asks the customer to tell it to the
    cashier. It does not poll order status; **Start a new order** begins a fresh
    cart when needed.
@@ -173,23 +195,23 @@ append-only.
 
 ## 7. Current status & next work
 
-**Done:** revised proposal, both SQL schemas, all views/triggers/procedures,
-seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
+**Done:** revised proposal, both SQL schemas, seed data, import docs, ERD
+(source + SVG + PNG), SQL valid by real import, lab-notes rewrite of every PHP
+page, new simple tests, updated docs.
 
 **Done — Fahim (auth + two-DB layer):**
 
 - `includes/helpers.php` — config, `base_url()`, `e()`, flash, small validators
-- `includes/db.php` — `db_store()` / `db_logs()` PDO handles (native prepared
-  statements), `db_transaction()` (non-nesting, rollback + re-throw),
-  `db_value()`, `db_diagnostics()`
+- `includes/db.php` — `db_store()` / `db_logs()` mysqli connections (same
+  `mysqli_connect()` settings, session time zone matched to PHP),
+  `db_query()`, `db_insert()`, `db_rows()`, `db_row()`, `db_value()`,
+  `db_escape()`, `db_escape_logs()`
 - `includes/auth.php` — session start, `current_user()`, `has_role()`,
   `is_manager()` / `is_cashier()`, `require_login()`, `require_role()`,
-  `deny_access()`, `csrf_token()` / `csrf_field()` / `verify_csrf()` /
-  `require_csrf()`, `auth_attempt()` with brute-force lockout,
-  `auth_record_event()` login auditing, idle + absolute session timeouts
+  `deny_access()`, `auth_attempt()` (login/failed_login rows written to
+  `user_login_logs`), `auth_record_event()`, `auth_password_problem()`
 - `login.php`, `logout.php`, `index.php` role-aware dashboard
-- `admin/db_status.php` — admin-only two-schema health page
-- `admin/users.php` — admin-only account management (create, edit, deactivate,
+- `admin/users.php` — admin-only account management (create, deactivate,
   delete unlinked accounts)
 - `admin/user_edit.php` — admin-only account editing (details, role, active
   status, optional password reset; protects self and the last active admin)
@@ -204,17 +226,16 @@ seed data, import docs, ERD (source + SVG + PNG), SQL validated by real import.
 
 **Done — Ariful (kiosk, counter, POS):**
 
-- `includes/kiosk.php` — anonymous kiosk session (HttpOnly cookie token),
-  cart helpers reading only DB prices, total sync, `sp_submit_kiosk_order`
-  wrapper (never wrapped in a PHP transaction)
+- `includes/kiosk.php` — anonymous kiosk session (cookie token), cart helpers
+  reading only DB prices, total sync, submit order
 - `kiosk.php`, `kiosk_api.php` (add/update/remove/clear/submit/new_cart JSON
-  actions + CSRF), `assets/js/kiosk.js`, `assets/css/kiosk.css`
+  actions), `assets/js/kiosk.js`, `assets/css/kiosk.css`
 - `counter/queue.php` (+ `?format=json` auto-refresh), `assets/js/queue.js`,
   `assets/css/counter.css`
 - `counter/process.php` — live stock review, quantity adjustment, cancel, and
-  confirmation via `sp_confirm_kiosk_order` with receipt view
+  confirmation (sale + lines + stock + audit rows) with receipt view
 - `pos.php`, `assets/js/pos.js`, `assets/css/pos.css` — direct counter sales;
-  stock changes only through the `transaction_items` triggers
+  same sale steps as the counter confirmation
 - `tests/pos_flow_tests.php`, `docs/TESTING_POS.md`
 
 **Done — Jubaer (inventory, reports, logs):**
@@ -234,12 +255,12 @@ Agreed build order (owner in brackets):
 
 1. ~~Shared two-database connection helper + session/auth helpers~~ — [Fahim] **done**
 2. ~~Login page and role enforcement~~ — [Fahim] **done**
-3. ~~`kiosk.php` — catalog VIEW, JS cart, send-to-counter~~ — [Ariful] **done**
+3. ~~`kiosk.php` — catalog query, JS cart, send-to-counter~~ — [Ariful] **done**
 4. ~~`counter/queue.php` + `counter/process.php` — confirmation flow~~ — [Ariful] **done**
 5. ~~Direct POS terminal (`pos.php`) for cashiers~~ — [Ariful] **done**
 6. ~~Inventory / suppliers / restocking~~ — [Jubaer] **done**
 7. ~~Audit log viewer + sales reports + archive action~~ — [Jubaer] **done**
-8. End-to-end testing and screenshots for the final submission — [Jubaer]
+8. Report rewrite, screenshots and final testing for submission — [Jubaer]
 
 **Before changing scope**, update `proposal.md` and this file in the same commit.
 
@@ -272,5 +293,5 @@ dot -Tpng -Gdpi=180 -o schema-diagram.png schema-diagram.dot
   notation; **double lines = total participation**, explain the no-FK analytics
   links in the caption). Use `schema-diagram.svg` / `SCHEMA.md` for the
   relational schema. Raster PNGs get unreadable when scaled down.
-- Keep passwords, DB credentials and demo tokens out of committed source —
-  put them in a config file that is listed in `.gitignore`.
+- Keep passwords, DB credentials and demo tokens out of committed source — put
+  them in a config file that is listed in `.gitignore`.

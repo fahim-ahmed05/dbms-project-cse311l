@@ -1,11 +1,10 @@
 -- =====================================================================
--- Demo / sample data for CSE311.6L Group 6.
+-- Demo data for CSE311.6L Group 6.
 -- Import order:
 --   1) pos_analytics_logs_db.sql
 --   2) pos_store_db.sql
---   3) analytics_routines.sql
---   4) this file
--- All demo accounts use password:  admin123
+--   3) this file
+-- All demo accounts use password: admin123
 -- =====================================================================
 
 USE pos_store_db;
@@ -31,7 +30,8 @@ INSERT INTO suppliers (id, company_name, contact_person, phone, email) VALUES
  (3, 'City Wholesale',     'Mr. Alam',  '01711-000333', 'info@citywholesale.demo');
 
 -- --------------------------------------------------------------- products
--- Product 3 is intentionally below its reorder threshold for the alert demo.
+-- Product 3 is below its minimum level so the low-stock page has a row.
+-- Stock values below are the stock BEFORE the demo sale at the end of the file.
 INSERT INTO products
  (id, sku, barcode, name, category_id, supplier_id, price, cost_price,
   stock_qty, min_stock_alert) VALUES
@@ -58,7 +58,7 @@ INSERT INTO kiosk_sessions (id, session_token, expires_at) VALUES
 
 -- ----------------------------------------------------------- kiosk_orders
 -- Order 1: still being built by a customer.
--- Order 2: submitted and waiting at the counter (use this for the demo).
+-- Order 2: submitted and waiting at the counter.
 INSERT INTO kiosk_orders
  (id, session_id, order_no, status, submitted_at, total_amount) VALUES
  (1, 1, 'K-000001', 'building',  NULL, 80.00),
@@ -71,8 +71,7 @@ INSERT INTO kiosk_order_items (order_id, product_id, quantity, unit_price) VALUE
  (2, 5, 1,120.00);
 
 -- ---------------------------------------------- completed counter sale
--- Inserting items fires the triggers: stock is deducted and an audit row
--- is written into pos_analytics_logs_db.stock_audit_logs automatically.
+-- The seed sale: 2 x Mineral Water and 1 x Potato Chips, paid by cash.
 INSERT INTO transactions
  (id, trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
   total_amount, payment_method, trans_date, status) VALUES
@@ -82,10 +81,24 @@ INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
  (1, 1, 2, 20.00),
  (1, 3, 1, 50.00);
 
--- ------------------------------------------- example login audit record
+-- Apply the sale to stock (PHP does this step in the real application).
+UPDATE products SET stock_qty = stock_qty - 2 WHERE id = 1;
+UPDATE products SET stock_qty = stock_qty - 1 WHERE id = 3;
+
+-- ------------------------------------------------ audit rows for the sale
 USE pos_analytics_logs_db;
+INSERT INTO stock_audit_logs
+ (product_id, product_name_snapshot, change_type, quantity_change,
+  stock_before, stock_after, reference_type, reference_id, notes) VALUES
+ (1, 'Mineral Water 500ml', 'sale', -2, 120, 118, 'sale', 1, 'Seed transaction T-DEMO-0001'),
+ (3, 'Potato Chips 90g',    'sale', -1,   8,   7, 'sale', 1, 'Seed transaction T-DEMO-0001');
+
+-- ---------------------------------------------- saved daily report (seed)
+INSERT INTO daily_sales_archival
+ (sales_date, total_transactions, total_items_sold, gross_sales,
+  total_discount, net_sales, total_profit) VALUES
+ (CURDATE(), 1, 3, 90.00, 0.00, 90.00, 36.00);
+
+-- ------------------------------------------- example login audit record
 INSERT INTO user_login_logs (user_id, username, event_type, ip_address) VALUES
  (2, 'cashier1', 'login', '127.0.0.1');
-
--- Build the first archival row from the demo sale above.
-CALL sp_archive_daily_sales(CURDATE());

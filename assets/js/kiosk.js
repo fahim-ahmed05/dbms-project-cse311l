@@ -17,7 +17,6 @@
         order: null,
         items: [],
         totals: { item_count: 0, total_units: 0, total: 0 },
-        csrf: cfg.csrf || '',
         token: cfg.kioskToken || '',
         busy: false,
         filterCategory: '',
@@ -104,7 +103,6 @@
         } else {
             var body = new URLSearchParams();
             body.set('action', action);
-            body.set('csrf_token', state.csrf || cfg.csrf || '');
             Object.keys(data || {}).forEach(function (key) {
                 body.set(key, data[key]);
             });
@@ -130,9 +128,6 @@
     function applyPayload(payload) {
         if (payload.session && payload.session.token) {
             storeToken(payload.session.token);
-        }
-        if (payload.csrf) {
-            state.csrf = payload.csrf;
         }
 
         state.order = payload.order || null;

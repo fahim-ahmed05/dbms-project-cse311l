@@ -8,30 +8,21 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
-
 if (is_post() && input_string($_POST, 'action') === 'delete') {
-    require_csrf();
     $id = (int)($_POST['id'] ?? 0);
     if ($id <= 0) {
         flash('error', 'Invalid supplier.');
         redirect('inventory/suppliers.php');
     }
 
-    $stmt = $store->prepare('SELECT COUNT(*) FROM products WHERE supplier_id = ?');
-    $stmt->execute([$id]);
-    $linked = (int)$stmt->fetchColumn();
+    $linked = (int)db_value('SELECT COUNT(*) FROM products WHERE supplier_id = ' . $id);
 
     if ($linked > 0) {
         flash('error', 'Cannot delete this supplier: ' . $linked . ' product(s) still reference it. Reassign those products first.');
     } else {
-        try {
-            $del = $store->prepare('DELETE FROM suppliers WHERE id = ?');
-            $del->execute([$id]);
-            flash($del->rowCount() > 0 ? 'success' : 'error', $del->rowCount() > 0 ? 'Supplier deleted.' : 'Supplier not found.');
-        } catch (PDOException $e) {
-            flash('error', 'Could not delete the supplier because it is still referenced.');
-        }
+        db_query('DELETE FROM suppliers WHERE id = ' . $id);
+        $removed = mysqli_affected_rows(db_store());
+        flash($removed > 0 ? 'success' : 'error', $removed > 0 ? 'Supplier deleted.' : 'Supplier not found.');
     }
     redirect('inventory/suppliers.php' . (current_query() !== '' ? '?' . current_query() : ''));
 }
@@ -44,19 +35,16 @@ $sql = 'SELECT s.id, s.company_name, s.contact_person, s.phone, s.email, s.addre
           FROM suppliers s
           LEFT JOIN products p ON p.supplier_id = s.id';
 
-$params = [];
 if ($q !== '') {
-    $sql .= ' WHERE (s.company_name LIKE ? OR s.contact_person LIKE ? OR s.phone LIKE ? OR s.email LIKE ?)';
-    $like = '%' . $q . '%';
-    $params = [$like, $like, $like, $like];
+    $like = db_escape('%' . $q . '%');
+    $sql .= ' WHERE (s.company_name LIKE ' . $like . ' OR s.contact_person LIKE ' . $like
+          . ' OR s.phone LIKE ' . $like . ' OR s.email LIKE ' . $like . ')';
 }
 
 $sql .= ' GROUP BY s.id, s.company_name, s.contact_person, s.phone, s.email, s.address, s.created_at
           ORDER BY s.company_name ASC';
 
-$stmt = $store->prepare($sql);
-$stmt->execute($params);
-$suppliers = $stmt->fetchAll();
+$suppliers = db_rows($sql);
 
 $page_title = 'Suppliers';
 $page_subtitle = 'Vendor contacts used on reorder alerts and product records.';
@@ -130,7 +118,6 @@ require __DIR__ . '/../includes/layout/header.php';
                                 <a class="btn btn-secondary btn-sm" href="<?= e(base_url('inventory/supplier_form.php?id=' . (int)$s['id'])) ?>">Edit</a>
                                 <form class="inline-form" method="post" action="<?= e(base_url('inventory/suppliers.php' . ($q !== '' ? '?' . current_query() : ''))) ?>"
                                       data-confirm="Delete supplier &quot;<?= e($s['company_name']) ?>&quot;? This cannot be undone.">
-                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
                                     <button class="btn btn-ghost btn-sm" type="submit">Delete</button>

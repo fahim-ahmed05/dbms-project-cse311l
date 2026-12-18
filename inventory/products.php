@@ -3,21 +3,17 @@
  * Inventory — product catalogue.
  * Managers/admins only. Lists products with search/filters, and allows
  * activating/deactivating a product. Price/cost/stock edits live in the form
- * and restock pages so stock always moves through the audit trigger.
+ * and restock pages so stock changes are written to the audit log.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
-
 if (is_post() && input_string($_POST, 'action') === 'toggle_active') {
-    require_csrf();
     $id = (int)($_POST['id'] ?? 0);
     if ($id > 0) {
-        $stmt = $store->prepare('UPDATE products SET is_active = IF(is_active = 1, 0, 1) WHERE id = ?');
-        $stmt->execute([$id]);
-        if ($stmt->rowCount() > 0) {
+        db_query('UPDATE products SET is_active = IF(is_active = 1, 0, 1) WHERE id = ' . $id);
+        if (mysqli_affected_rows(db_store()) > 0) {
             flash('success', 'Product availability updated.');
         } else {
             flash('error', 'Product not found.');
@@ -39,24 +35,20 @@ if (!in_array($stockFilter, ['', 'low', 'out'], true)) {
     $stockFilter = '';
 }
 
-$categories = $store->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
-$suppliers = $store->query('SELECT id, company_name FROM suppliers ORDER BY company_name')->fetchAll();
+$categories = db_rows('SELECT id, name FROM categories ORDER BY name');
+$suppliers = db_rows('SELECT id, company_name FROM suppliers ORDER BY company_name');
 
 $where = [];
-$params = [];
 
 if ($q !== '') {
-    $where[] = '(p.name LIKE ? OR p.sku LIKE ? OR p.barcode LIKE ?)';
-    $like = '%' . $q . '%';
-    array_push($params, $like, $like, $like);
+    $like = db_escape('%' . $q . '%');
+    $where[] = '(p.name LIKE ' . $like . ' OR p.sku LIKE ' . $like . ' OR p.barcode LIKE ' . $like . ')';
 }
 if ($categoryId > 0) {
-    $where[] = 'p.category_id = ?';
-    $params[] = $categoryId;
+    $where[] = 'p.category_id = ' . $categoryId;
 }
 if ($supplierId > 0) {
-    $where[] = 'p.supplier_id = ?';
-    $params[] = $supplierId;
+    $where[] = 'p.supplier_id = ' . $supplierId;
 }
 if ($status === 'active') {
     $where[] = 'p.is_active = 1';
@@ -71,9 +63,7 @@ if ($stockFilter === 'low') {
 
 $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
-$countStmt = $store->prepare("SELECT COUNT(*) FROM products p{$whereSql}");
-$countStmt->execute($params);
-$totalRows = (int)$countStmt->fetchColumn();
+$totalRows = (int)db_value("SELECT COUNT(*) FROM products p{$whereSql}");
 
 $perPage = 15;
 $totalPages = max(1, (int)ceil($totalRows / $perPage));
@@ -83,25 +73,17 @@ if ($page > $totalPages) {
 }
 $offset = ($page - 1) * $perPage;
 
-$sql = "SELECT p.id, p.sku, p.barcode, p.name, p.price, p.cost_price, p.stock_qty,
-               p.min_stock_alert, p.is_active,
-               c.name AS category_name, s.company_name AS supplier_name
-          FROM products p
-          JOIN categories c ON c.id = p.category_id
-          LEFT JOIN suppliers s ON s.id = p.supplier_id
-          {$whereSql}
-         ORDER BY p.is_active DESC, p.name ASC
-         LIMIT ? OFFSET ?";
-
-$stmt = $store->prepare($sql);
-$bindIndex = 1;
-foreach ($params as $param) {
-    $stmt->bindValue($bindIndex++, $param);
-}
-$stmt->bindValue($bindIndex++, $perPage, PDO::PARAM_INT);
-$stmt->bindValue($bindIndex, $offset, PDO::PARAM_INT);
-$stmt->execute();
-$products = $stmt->fetchAll();
+$products = db_rows(
+    "SELECT p.id, p.sku, p.barcode, p.name, p.price, p.cost_price, p.stock_qty,
+            p.min_stock_alert, p.is_active,
+            c.name AS category_name, s.company_name AS supplier_name
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+       {$whereSql}
+      ORDER BY p.is_active DESC, p.name ASC
+      LIMIT {$perPage} OFFSET {$offset}"
+);
 
 $hasFilters = $q !== '' || $categoryId > 0 || $supplierId > 0 || $status !== '' || $stockFilter !== '';
 
@@ -225,7 +207,6 @@ require __DIR__ . '/../includes/layout/header.php';
                                 <a class="btn btn-ghost btn-sm" href="<?= e(base_url('inventory/restock.php?product_id=' . (int)$p['id'])) ?>">Stock</a>
                                 <form class="inline-form" method="post" action="<?= e(base_url('inventory/products.php' . ($hasFilters ? '?' . current_query(['page' => $page]) : ''))) ?>"
                                       data-confirm="<?= (int)$p['is_active'] === 1 ? 'Hide this product from the kiosk and POS catalogue?' : 'Make this product available again?' ?>">
-                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="toggle_active">
                                     <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
                                     <button class="btn btn-ghost btn-sm" type="submit"><?= (int)$p['is_active'] === 1 ? 'Deactivate' : 'Activate' ?></button>

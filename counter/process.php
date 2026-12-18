@@ -1,108 +1,86 @@
 <?php
 /**
- * Counter — process one kiosk order.
+ * Counter - process one kiosk order.
  *
  * Owner: Ariful Anam Afridi.
  *
- * Cashier reviews live stock, may adjust/remove short items, picks a payment
- * method and confirms. Confirmation is delegated to
- * `sp_confirm_kiosk_order(order_id, cashier_id, payment_method)` which owns its
- * transaction (AGENTS.md §5 rule 3) — the CALL is never wrapped in
- * beginTransaction(). The procedure creates the sale, fires the stock triggers
- * and marks the kiosk order confirmed atomically.
+ * The cashier checks live stock, can change quantities, picks a payment
+ * method and confirms. On confirmation this page creates the transaction,
+ * inserts the sale lines, reduces stock, writes the stock audit rows and marks
+ * the kiosk order as confirmed. All of that is ordinary PHP and SQL.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 
 $allowedRoles = ['cashier', 'manager', 'admin'];
 $user = require_role($allowedRoles);
-$store = db_store();
 
-/**
- * One kiosk order with its confirming cashier.
- */
-function process_load_order(PDO $store, int $orderId): ?array
+/** One kiosk order with its confirming cashier. */
+function process_load_order(int $orderId): ?array
 {
-    $stmt = $store->prepare(
+    return db_row(
         'SELECT ko.id, ko.session_id, ko.order_no, ko.status, ko.created_at,
                 ko.submitted_at, ko.confirmed_at, ko.confirmed_by, ko.total_amount,
                 u.full_name AS cashier_name
            FROM kiosk_orders ko
            LEFT JOIN users u ON u.id = ko.confirmed_by
-          WHERE ko.id = ?
+          WHERE ko.id = ' . $orderId . '
           LIMIT 1'
     );
-    $stmt->execute([$orderId]);
-
-    return $stmt->fetch() ?: null;
 }
 
-/**
- * Cart lines with live product data (stock, active flag, current price).
- *
- * @return array<int, array<string, mixed>>
- */
-function process_load_items(PDO $store, int $orderId): array
+/** Cart lines with live stock and current price. */
+function process_load_items(int $orderId): array
 {
-    $stmt = $store->prepare(
+    return db_rows(
         'SELECT koi.id, koi.product_id, koi.quantity, koi.unit_price,
                 p.sku, p.name, p.price AS current_price, p.stock_qty, p.is_active
            FROM kiosk_order_items koi
            JOIN products p ON p.id = koi.product_id
-          WHERE koi.order_id = ?
+          WHERE koi.order_id = ' . $orderId . '
           ORDER BY koi.id ASC'
     );
-    $stmt->execute([$orderId]);
-
-    return $stmt->fetchAll();
 }
 
-/**
- * Keep kiosk_orders.total_amount aligned with the adjusted cart.
- */
-function process_sync_total(PDO $pdo, int $orderId): void
+/** Keep kiosk_orders.total_amount in step with the items. */
+function process_sync_total(int $orderId): void
 {
-    $pdo->prepare(
+    db_query(
         'UPDATE kiosk_orders
             SET total_amount = COALESCE(
                 (SELECT SUM(unit_price * quantity)
                    FROM kiosk_order_items
-                  WHERE order_id = ?), 0)
-          WHERE id = ?'
-    )->execute([$orderId, $orderId]);
+                  WHERE order_id = ' . $orderId . '), 0)
+          WHERE id = ' . $orderId
+    );
 }
 
-/**
- * Receipt created by sp_confirm_kiosk_order for this kiosk order.
- */
-function process_load_receipt(PDO $store, int $orderId): ?array
+/** Receipt for a confirmed kiosk order. */
+function process_load_receipt(int $orderId): ?array
 {
-    $stmt = $store->prepare(
+    $transaction = db_row(
         'SELECT t.id, t.trans_no, t.subtotal, t.discount_amount, t.total_amount,
                 t.payment_method, t.trans_date, u.full_name AS cashier_name
            FROM transactions t
            JOIN users u ON u.id = t.cashier_id
-          WHERE t.kiosk_order_id = ?
+          WHERE t.kiosk_order_id = ' . $orderId . '
           ORDER BY t.id DESC
           LIMIT 1'
     );
-    $stmt->execute([$orderId]);
-    $transaction = $stmt->fetch();
 
-    if ($transaction === false) {
+    if ($transaction === null) {
         return null;
     }
 
-    $itemsStmt = $store->prepare(
-        'SELECT ti.product_id, ti.quantity, ti.unit_price, ti.line_total,
+    $transaction['items'] = db_rows(
+        'SELECT ti.product_id, ti.quantity, ti.unit_price,
+                (ti.quantity * ti.unit_price) AS line_total,
                 p.name, p.sku
            FROM transaction_items ti
            JOIN products p ON p.id = ti.product_id
-          WHERE ti.transaction_id = ?
+          WHERE ti.transaction_id = ' . (int)$transaction['id'] . '
           ORDER BY ti.id ASC'
     );
-    $itemsStmt->execute([(int)$transaction['id']]);
-    $transaction['items'] = $itemsStmt->fetchAll();
 
     return $transaction;
 }
@@ -113,7 +91,7 @@ if ($orderId <= 0) {
     redirect('counter/queue.php');
 }
 
-$order = process_load_order($store, $orderId);
+$order = process_load_order($orderId);
 if ($order === null) {
     flash('error', 'That kiosk order could not be found.');
     redirect('counter/queue.php');
@@ -125,8 +103,6 @@ $pageUrl = 'counter/process.php?order=' . $orderId;
 // POST: adjust quantities, confirm payment or cancel the order.
 // ---------------------------------------------------------------------
 if (is_post()) {
-    require_csrf();
-
     $action = input_string($_POST, 'action');
 
     if ($action === 'cancel') {
@@ -135,23 +111,12 @@ if (is_post()) {
             redirect($pageUrl);
         }
 
-        try {
-            $stmt = $store->prepare(
-                "UPDATE kiosk_orders SET status = 'cancelled'
-                  WHERE id = ? AND status = 'submitted'"
-            );
-            $stmt->execute([$orderId]);
+        db_query(
+            "UPDATE kiosk_orders SET status = 'cancelled'
+              WHERE id = " . $orderId . " AND status = 'submitted'"
+        );
 
-            if ($stmt->rowCount() > 0) {
-                flash('success', 'Kiosk order ' . $order['order_no'] . ' cancelled. No stock was changed.');
-            } else {
-                flash('error', 'This order could no longer be cancelled.');
-            }
-        } catch (Throwable $e) {
-            error_log('Cancel kiosk order failed: ' . $e->getMessage());
-            flash('error', 'The order could not be cancelled. Please try again.');
-        }
-
+        flash('success', 'Kiosk order ' . $order['order_no'] . ' cancelled. No stock was changed.');
         redirect($pageUrl);
     }
 
@@ -171,7 +136,7 @@ if (is_post()) {
         redirect($pageUrl);
     }
 
-    $items = process_load_items($store, $orderId);
+    $items = process_load_items($orderId);
     if ($items === []) {
         flash('error', 'This kiosk order has no items. Cancel it instead.');
         redirect($pageUrl);
@@ -223,38 +188,24 @@ if (is_post()) {
         redirect($pageUrl);
     }
 
-    try {
-        db_transaction(static function (PDO $pdo) use ($orderId, $quantities): void {
-            $update = $pdo->prepare(
-                'UPDATE kiosk_order_items SET quantity = ? WHERE id = ? AND order_id = ?'
-            );
-            $delete = $pdo->prepare(
-                'DELETE FROM kiosk_order_items WHERE id = ? AND order_id = ?'
-            );
-
-            foreach ($quantities as $itemId => $quantity) {
-                if ($quantity === 0) {
-                    $delete->execute([$itemId, $orderId]);
-                } else {
-                    $update->execute([$quantity, $itemId, $orderId]);
-                }
-            }
-
-            // Charge the current database price at checkout.
-            $pdo->prepare(
-                'UPDATE kiosk_order_items koi
-                   JOIN products p ON p.id = koi.product_id
-                    SET koi.unit_price = p.price
-                  WHERE koi.order_id = ?'
-            )->execute([$orderId]);
-
-            process_sync_total($pdo, $orderId);
-        });
-    } catch (Throwable $e) {
-        error_log('Adjust kiosk order failed: ' . $e->getMessage());
-        flash('error', 'The order could not be updated. No stock was changed.');
-        redirect($pageUrl);
+    foreach ($quantities as $itemId => $quantity) {
+        if ($quantity === 0) {
+            db_query('DELETE FROM kiosk_order_items WHERE id = ' . $itemId . ' AND order_id = ' . $orderId);
+        } else {
+            db_query('UPDATE kiosk_order_items SET quantity = ' . $quantity
+                . ' WHERE id = ' . $itemId . ' AND order_id = ' . $orderId);
+        }
     }
+
+    // Charge the current database price at checkout.
+    db_query(
+        'UPDATE kiosk_order_items koi
+           JOIN products p ON p.id = koi.product_id
+            SET koi.unit_price = p.price
+          WHERE koi.order_id = ' . $orderId
+    );
+
+    process_sync_total($orderId);
 
     if ($action === 'adjust') {
         flash('success', 'Order updated using live stock and current prices.');
@@ -262,12 +213,19 @@ if (is_post()) {
     }
 
     // --- Confirm payment -------------------------------------------------
-    $freshItems = process_load_items($store, $orderId);
+    $order = process_load_order($orderId);
+    if ($order === null || $order['status'] !== 'submitted') {
+        flash('error', 'This kiosk order has already been processed or is no longer waiting at the counter.');
+        redirect($pageUrl);
+    }
+
+    $freshItems = process_load_items($orderId);
     if ($freshItems === []) {
         flash('error', 'The order has no items to confirm. Cancel it instead.');
         redirect($pageUrl);
     }
 
+    $total = 0.0;
     foreach ($freshItems as $item) {
         if ((int)$item['is_active'] !== 1) {
             flash('error', '"' . $item['name'] . '" is no longer active. Remove it before confirming.');
@@ -277,40 +235,70 @@ if (is_post()) {
             flash('error', 'Only ' . (int)$item['stock_qty'] . ' unit(s) of "' . $item['name'] . '" are in stock. Reduce the quantity and try again.');
             redirect($pageUrl);
         }
+        $total += (float)$item['current_price'] * (int)$item['quantity'];
+    }
+    $total = round($total, 2);
+
+    // Create the sale: transaction header, sale lines, stock update, audit
+    // rows and the kiosk order status.
+    $transNo = 'T-' . date('Ymd') . '-' . str_pad((string)$orderId, 6, '0', STR_PAD_LEFT);
+
+    // Remove an old sale for this order if one exists (e.g. after a retry).
+    $existing = db_row('SELECT id FROM transactions WHERE kiosk_order_id = ' . $orderId . ' LIMIT 1');
+    if ($existing !== null) {
+        db_query('DELETE FROM transaction_items WHERE transaction_id = ' . (int)$existing['id']);
+        db_query('DELETE FROM transactions WHERE id = ' . (int)$existing['id']);
     }
 
-    try {
-        // The procedure manages its own transaction and locks the order row.
-        $stmt = $store->prepare('CALL sp_confirm_kiosk_order(?, ?, ?)');
-        $stmt->execute([$orderId, (int)$user['id'], $payment]);
-        $stmt->closeCursor();
+    $transactionId = db_insert(
+        "INSERT INTO transactions
+            (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
+             total_amount, payment_method, trans_date, status)
+         VALUES (" . db_escape($transNo) . ', ' . (int)$user['id'] . ', ' . $orderId . ', '
+         . $total . ', 0.00, ' . $total . ', ' . db_escape($payment) . ", NOW(), 'completed')"
+    );
 
-        flash('success', 'Payment confirmed for order ' . $order['order_no'] . '. Stock has been deducted and the sale was recorded.');
-    } catch (PDOException $e) {
-        $dbMessage = $e->getMessage();
-        error_log('sp_confirm_kiosk_order failed: ' . $dbMessage);
+    foreach ($freshItems as $item) {
+        $quantity = (int)$item['quantity'];
+        $unitPrice = (float)$item['current_price'];
+        $productId = (int)$item['product_id'];
+        $stockBefore = (int)$item['stock_qty'];
+        $stockAfter = $stockBefore - $quantity;
 
-        $friendly = 'Payment could not be confirmed. The order is still waiting and no stock was changed.';
-        if (stripos($dbMessage, 'Insufficient stock') !== false) {
-            $friendly = 'One of the items no longer has enough stock. Reduce the quantity and try again.';
-        } elseif (stripos($dbMessage, 'not waiting at the counter') !== false) {
-            $friendly = 'This kiosk order has already been processed or is no longer waiting at the counter.';
-        } elseif (stripos($dbMessage, 'not found') !== false) {
-            $friendly = 'This kiosk order no longer exists.';
-        }
+        db_query(
+            'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price) VALUES ('
+            . $transactionId . ', ' . $productId . ', ' . $quantity . ', ' . db_escape($unitPrice) . ')'
+        );
 
-        flash('error', $friendly);
+        db_query('UPDATE products SET stock_qty = ' . $stockAfter . ' WHERE id = ' . $productId);
+
+        db_query(
+            "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+                (product_id, product_name_snapshot, change_type, quantity_change,
+                 stock_before, stock_after, reference_type, reference_id, notes)
+             VALUES (" . $productId . ', ' . db_escape($item['name']) . ", 'sale', "
+             . (-$quantity) . ', ' . $stockBefore . ', ' . $stockAfter . ", 'sale', "
+             . $transactionId . ', ' . db_escape('Kiosk order ' . $order['order_no']) . ')'
+        );
     }
 
+    db_query(
+        "UPDATE kiosk_orders
+            SET status = 'confirmed', confirmed_at = NOW(), confirmed_by = " . (int)$user['id'] . ',
+                total_amount = ' . $total . '
+          WHERE id = ' . $orderId
+    );
+
+    flash('success', 'Payment confirmed for order ' . $order['order_no'] . '. Stock has been deducted and the sale was recorded.');
     redirect($pageUrl);
 }
 
 // ---------------------------------------------------------------------
 // GET: reload fresh state and render.
 // ---------------------------------------------------------------------
-$order = process_load_order($store, $orderId);
-$items = process_load_items($store, $orderId);
-$receipt = $order['status'] === 'confirmed' ? process_load_receipt($store, $orderId) : null;
+$order = process_load_order($orderId);
+$items = process_load_items($orderId);
+$receipt = $order['status'] === 'confirmed' ? process_load_receipt($orderId) : null;
 
 $grandTotal = 0.0;
 $hasShortage = false;
@@ -371,7 +359,6 @@ require __DIR__ . '/../includes/layout/header.php';
         <?php endif; ?>
 
         <form method="post" action="<?= e(base_url($pageUrl)) ?>" id="orderForm">
-            <?= csrf_field() ?>
             <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
 
             <div class="grid grid-2">
@@ -379,7 +366,7 @@ require __DIR__ . '/../includes/layout/header.php';
                     <div class="card-header">
                         <div>
                             <h2>Items &amp; live stock</h2>
-                            <p>Quantities are checked against <code>products.stock_qty</code> when you save and when the procedure runs.</p>
+                            <p>Quantities are checked against <code>products.stock_qty</code> when you save quantities and again when you confirm payment.</p>
                         </div>
                     </div>
 
@@ -446,7 +433,7 @@ require __DIR__ . '/../includes/layout/header.php';
                     <div class="card-header">
                         <div>
                             <h2>Payment &amp; confirmation</h2>
-                            <p>Confirming calls <code>sp_confirm_kiosk_order</code> in one InnoDB transaction.</p>
+                            <p>Confirming creates the sale, deducts stock and writes the audit log.</p>
                         </div>
                     </div>
 
@@ -485,9 +472,7 @@ require __DIR__ . '/../includes/layout/header.php';
                     </div>
 
                     <div class="note-box mt-16">
-                        On confirmation the database inserts the <code>transactions</code> and
-                        <code>transaction_items</code> rows, fires the stock-deduction trigger, writes the audit log
-                        and marks the order <code>confirmed</code> — all or nothing.
+                        On confirmation PHP inserts the <code>transactions</code> and <code>transaction_items</code> rows, reduces stock for each product, writes a row to <code>stock_audit_logs</code> and marks the order <code>confirmed</code>.
                     </div>
                 </div>
             </div>
@@ -495,7 +480,6 @@ require __DIR__ . '/../includes/layout/header.php';
 
         <form method="post" action="<?= e(base_url($pageUrl)) ?>" class="mt-16"
               data-confirm="Cancel kiosk order <?= e($order['order_no']) ?>? No stock was ever reserved, so nothing will be restocked.">
-            <?= csrf_field() ?>
             <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
             <input type="hidden" name="action" value="cancel">
             <button class="btn btn-ghost btn-sm" type="submit">Cancel this order</button>

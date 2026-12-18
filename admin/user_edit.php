@@ -13,18 +13,15 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['admin']);
 
-$store = db_store();
 $currentAdmin = current_user();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 
-$stmt = $store->prepare(
+$account = db_row(
     'SELECT id, full_name, username, role, email, phone, is_active
-       FROM users WHERE id = ? LIMIT 1'
+       FROM users WHERE id = ' . $id . ' LIMIT 1'
 );
-$stmt->execute([$id]);
-$account = $stmt->fetch();
 
-if (!$account) {
+if ($account === null) {
     flash('error', 'Account not found.');
     redirect('admin/users.php');
 }
@@ -42,8 +39,6 @@ $values = [
 ];
 
 if (is_post()) {
-    require_csrf();
-
     $values['full_name'] = input_string($_POST, 'full_name');
     $values['username']  = input_string($_POST, 'username');
     $values['role']      = input_string($_POST, 'role');
@@ -92,9 +87,11 @@ if (is_post()) {
     }
 
     if (!isset($errors['username'])) {
-        $check = $store->prepare('SELECT COUNT(*) FROM users WHERE username = ? AND id <> ?');
-        $check->execute([$values['username'], (int)$account['id']]);
-        if ((int)$check->fetchColumn() > 0) {
+        $taken = (int)db_value(
+            'SELECT COUNT(*) FROM users WHERE username = ' . db_escape($values['username'])
+            . ' AND id <> ' . (int)$account['id']
+        );
+        if ($taken > 0) {
             $errors['username'] = 'That username is already in use.';
         }
     }
@@ -102,53 +99,39 @@ if (is_post()) {
     $wasActiveAdmin = $account['role'] === 'admin' && (int)$account['is_active'] === 1;
     $willBeActiveAdmin = $values['role'] === 'admin' && $values['is_active'] === 1;
     if (!$errors && $wasActiveAdmin && !$willBeActiveAdmin) {
-        $count = $store->prepare(
-            "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> ?"
+        $others = (int)db_value(
+            "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> " . (int)$account['id']
         );
-        $count->execute([(int)$account['id']]);
-        if ((int)$count->fetchColumn() < 1) {
+        if ($others < 1) {
             $errors['general'] = 'You cannot deactivate or demote the last active administrator.';
         }
     }
 
     if (!$errors) {
-        try {
-            $sql = 'UPDATE users
-                       SET full_name = ?, username = ?, role = ?, email = ?, phone = ?, is_active = ?';
-            $params = [
-                $values['full_name'],
-                $values['username'],
-                $values['role'],
-                $values['email'] !== '' ? $values['email'] : null,
-                $values['phone'] !== '' ? $values['phone'] : null,
-                $values['is_active'],
-            ];
+        $sql = 'UPDATE users SET
+                    full_name = ' . db_escape($values['full_name']) . ',
+                    username = ' . db_escape($values['username']) . ',
+                    role = ' . db_escape($values['role']) . ',
+                    email = ' . ($values['email'] !== '' ? db_escape($values['email']) : 'NULL') . ',
+                    phone = ' . ($values['phone'] !== '' ? db_escape($values['phone']) : 'NULL') . ',
+                    is_active = ' . (int)$values['is_active'];
 
-            if ($password !== '') {
-                $sql .= ', password_hash = ?';
-                $params[] = password_hash($password, PASSWORD_DEFAULT);
-            }
-
-            $sql .= ' WHERE id = ?';
-            $params[] = (int)$account['id'];
-
-            $store->prepare($sql)->execute($params);
-
-            if ($isSelf) {
-                $_SESSION[AUTH_SESSION_KEY]['full_name'] = $values['full_name'];
-                $_SESSION[AUTH_SESSION_KEY]['username']  = $values['username'];
-                $_SESSION[AUTH_SESSION_KEY]['role']      = $values['role'];
-            }
-
-            flash('success', 'Account "' . $values['username'] . '" updated.');
-            redirect('admin/users.php');
-        } catch (PDOException $e) {
-            if ((string)$e->getCode() === '23000') {
-                $errors['username'] = 'That username is already in use.';
-            } else {
-                $errors['general'] = 'Could not update the account. Please try again.';
-            }
+        if ($password !== '') {
+            $sql .= ', password_hash = ' . db_escape(password_hash($password, PASSWORD_DEFAULT));
         }
+
+        $sql .= ' WHERE id = ' . (int)$account['id'];
+
+        db_query($sql);
+
+        if ($isSelf) {
+            $_SESSION['user']['full_name'] = $values['full_name'];
+            $_SESSION['user']['username']  = $values['username'];
+            $_SESSION['user']['role']      = $values['role'];
+        }
+
+        flash('success', 'Account "' . $values['username'] . '" updated.');
+        redirect('admin/users.php');
     }
 }
 
@@ -164,7 +147,6 @@ require __DIR__ . '/../includes/layout/header.php';
     <?php endif; ?>
 
     <form method="post" action="<?= e(base_url('admin/user_edit.php?id=' . (int)$account['id'])) ?>" novalidate>
-        <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
 
         <div class="form-section-title">Account details</div>
@@ -191,7 +173,7 @@ require __DIR__ . '/../includes/layout/header.php';
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <span class="form-hint">Administrators can manage accounts and view database status.</span>
+                <span class="form-hint">Administrators can manage employee accounts.</span>
                 <?php if (isset($errors['role'])): ?><span class="form-error"><?= e($errors['role']) ?></span><?php endif; ?>
             </div>
             <div class="form-group">

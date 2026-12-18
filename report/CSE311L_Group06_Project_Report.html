@@ -1,1134 +1,1922 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CSE311.6L Group 06 - Inventory &amp; POS System with Self-Service Kiosk - Project Report</title>
+<meta charset="UTF-8">
+<title>CSE311.6L Group 06 - Inventory &amp; Point of Sale System with Self-Service Kiosk</title>
 <link rel="stylesheet" href="style.css">
-<style>
-  .landscape-page .diagram-wrap { height: 132mm; }
-  figure.tall img { width: auto; max-width: 100%; max-height: 148mm; margin: 0 auto; }
-  figure.medium img { width: auto; max-width: 100%; max-height: 130mm; margin: 0 auto; }
-  .sql-fig img { border: 1px solid #cbd5e1; }
-  h1 { break-before: page; }
-  h1.first { break-before: auto; }
-  h2, h3 { break-after: avoid; }
-  .toc-list a { text-decoration: none; }
-  .toc-page { float: right; color: #475569; font-weight: 600; font-size: 9pt; font-variant-numeric: tabular-nums; }
-  .credit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  .credit-grid .card-mini { padding: 7px 10px; }
-  .credit-grid h4 { margin: 0 0 2px 0; font-size: 9.6pt; }
-  .credit-grid p { margin: 0; font-size: 8.9pt; }
-  .sig-row { display: flex; justify-content: space-between; gap: 20px; margin-top: 26px; }
-  .sig { flex: 1; border-top: 1px solid #64748b; padding-top: 4px; font-size: 9pt; color: #334155; }
-  .code-ref { font-size: 8.5pt; color: #64748b; }
-  .cover h1.title { margin-top: 4px; break-before: avoid; page-break-before: avoid; }
-  .cover-top { break-inside: avoid; }
-  .cover .cover-table { font-size: 8.9pt; margin: 6px 0 0 0; }
-  .cover .cover-table th, .cover .cover-table td { padding: 4px 7px; }
-  .contrib-table { font-size: 8.5pt; line-height: 1.36; }
-  .contrib-table th { padding: 4px 6px; font-size: 8.4pt; }
-  .contrib-table td { padding: 4px 6px; }
-  .contrib-table ul { margin: 0; padding-left: 15px; }
-  .contrib-table li { margin-bottom: 1px; }
-  .figure-embed { break-inside: auto; }
-  figure { break-inside: avoid; }
-  .diagram-only .diagram-wrap { height: 154mm; }
-  .landscape-page h1 { break-before: avoid; page-break-before: avoid; margin-top: 0; }
-  .erd-page .diagram-wrap { height: 102mm; }
-  table.compact { font-size: 8.3pt; line-height: 1.34; }
-  table.compact th, table.compact td { padding: 3.5px 6px; }
-  .declaration-box {
-    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;
-    padding: 12px 16px; margin-top: 14px; break-inside: avoid;
-  }
-  .cover { min-height: 236mm; padding-top: 2mm; justify-content: flex-start; gap: 10px; }
-  .cover-top { padding-top: 12px; }
-  .cover h1.title { font-size: 29pt; margin: 6px 0 8px 0; }
-  .cover .subtitle { font-size: 11.8pt; }
-  .cover-band { margin: 8px 0 0 0; padding: 11px 18px; }
-  .cover-band p { font-size: 9.5pt; line-height: 1.42; }
-  .cover-members { padding: 9px 14px; margin-top: 8px; }
-  .cover-members h3 { margin-bottom: 3px; }
-  .cover-members li { font-size: 10pt; margin-bottom: 1px; }
-  .cover .cover-table { font-size: 8.4pt; margin: 4px 0 0 0; }
-  .cover .cover-table th, .cover .cover-table td { padding: 3px 6px; }
-  .cover-meta { margin-top: 4px; padding-top: 7px; font-size: 9.2pt; }
-</style>
 </head>
 <body>
 
-<!-- ================================================================ COVER -->
-<section class="cover">
-  <div>
-    <div class="cover-top">
-      <div class="cover-kicker">CSE311.6L · Database Systems Laboratory · Group 06</div>
-      <h1 class="title">Inventory &amp; Point of Sale (POS) System with Self-Service Kiosk Ordering</h1>
-      <p class="subtitle">A retail web application built with PHP and MariaDB, using two databases on one server and database triggers to keep stock and audit records correct.</p>
-    </div>
+<!-- ================= COVER ================= -->
+<div class="cover">
+  <div class="course">CSE311.6L &mdash; Database Systems Lab</div>
+  <div class="university">Department of Computer Science and Engineering<br>North South University</div>
 
-    <div class="cover-band">
-      <h2>Project Summary</h2>
-      <p>Our project is a small retail inventory and point-of-sale system for a single store. A cashier can sell items directly at the counter, or confirm an order that a customer built on a public self-service kiosk. Kiosk carts do not touch stock. Stock only changes when sale lines are inserted into <code>transaction_items</code>, which fires triggers that check and deduct stock and write an audit row. Confirming a kiosk order is handled by the stored procedure <code>sp_confirm_kiosk_order</code> inside one InnoDB transaction, so the sale, the stock change and the audit record either all succeed or all roll back. Managers and admins can manage products, suppliers, low-stock alerts, restocking, reports, end-of-day archives and logs.</p>
-    </div>
+  <h1 class="cover-title">Inventory &amp; Point of Sale System<br>with Self-Service Kiosk Ordering</h1>
 
-    <div class="cover-members">
-      <h3>Group Members</h3>
-      <ol>
-        <li><strong>Fahim Ahmed</strong> — ID: 2031482642</li>
-        <li><strong>Ariful Anam Afridi</strong> — ID: 2222859043</li>
-        <li><strong>Jubaer Alam</strong> — ID: 2321267642</li>
-      </ol>
-    </div>
+  <div class="subtitle">A PHP and MySQL Project Report</div>
 
-    <div class="table-caption">Member contributions at a glance (details on page 2 and in Section 5)</div>
-    <table class="cover-table">
-      <thead>
-        <tr><th style="width:22%">Member</th><th>Main contribution</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Fahim Ahmed</strong></td>
-          <td>Database design and SQL: both schemas, 5 views, 4 triggers, 2 stored procedures and the archival procedure; two-database PDO connection layer; login, sessions, CSRF protection, brute-force lockout and role-based access; admin users and database status pages; authentication and HTTP security tests.</td>
-        </tr>
-        <tr>
-          <td><strong>Ariful Anam Afridi</strong></td>
-          <td>Self-service kiosk (catalog, anonymous cart, AJAX API, sending orders to the counter); counter queue and kiosk order confirmation flow; direct POS terminal; POS and kiosk flow tests.</td>
-        </tr>
-        <tr>
-          <td><strong>Jubaer Alam</strong></td>
-          <td>Shared layout, theme toggle and styling; inventory, product, supplier, low-stock and restocking pages; sales reports and end-of-day archive action; stock audit and login log viewers; user guide, testing notes and the final end-to-end demo run.</td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="label">Group</div>
+  <div>Group 06</div>
+
+  <div class="label">Submitted by</div>
+  <div class="members">
+    <div>Fahim Ahmed</div>
+    <div>Ariful Anam Afridi</div>
+    <div>Jubaer Alam</div>
   </div>
 
-  <div class="cover-meta">
-    <div>
-      <span class="label">Course</span>
-      CSE311.6L — Database Systems Laboratory
-    </div>
-    <div>
-      <span class="label">Stack</span>
-      HTML · CSS · JavaScript · PHP · MariaDB (InnoDB), no framework
-    </div>
-    <div>
-      <span class="label">Date of submission</span>
-      18 December 2026
-    </div>
-  </div>
-</section>
+  <div class="label">Submitted to</div>
+  <div>Course Instructor, CSE311.6L</div>
 
-<!-- ====================================================== TEAM CONTRIBUTIONS PAGE 2 -->
-<section>
-  <h1 class="first">Team Contributions</h1>
-  <p>The three of us divided the work by module. Fahim did the database design and the login and security layer, Ariful built the kiosk, counter queue and POS terminal, and Jubaer built the shared layout, inventory, reports and log pages and handled most of the testing notes and documentation. We agreed on the tables, triggers and procedure signatures together before writing the PHP, so each module could be built on the same database rules.</p>
-
-  <div class="table-caption">Detailed contribution statement</div>
-  <table class="contrib-table">
-    <thead>
-      <tr><th style="width:17%">Member</th><th style="width:41%">Database and design work</th><th>Application, testing and documentation work</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>Fahim Ahmed</strong><br><span class="small">2031482642</span></td>
-        <td>
-          <ul>
-            <li>Designed both schemas: 9 operational tables (keys, checks, generated <code>line_total</code>) and 3 separate analytics tables.</li>
-            <li>Wrote 5 views, 4 triggers, <code>sp_submit_kiosk_order</code>, <code>sp_confirm_kiosk_order</code> and <code>sp_archive_daily_sales</code>.</li>
-            <li>Set the main rules: stock changes only through triggers, prices always come from the database, and the analytics database has no cross-database foreign keys. Prepared the ERD sources, <code>SCHEMA.md</code> and the seed data with 15 products.</li>
-          </ul>
-        </td>
-        <td>
-          <ul>
-            <li><code>includes/helpers.php</code> and <code>includes/db.php</code> (two PDO connections, non-nesting transaction helper, diagnostics).</li>
-            <li><code>includes/auth.php</code>: sessions, idle/absolute timeouts, brute-force lockout, password hashing, CSRF checks, role guards and login auditing.</li>
-            <li><code>login.php</code>, <code>logout.php</code>, role-aware <code>index.php</code>; admin user management, user edit and database status pages.</li>
-            <li><code>tests/auth_db_tests.php</code>, <code>tests/http_security_tests.php</code> and <code>docs/TESTING_AUTH.md</code>.</li>
-          </ul>
-        </td>
-      </tr>
-      <tr>
-        <td><strong>Ariful Anam Afridi</strong><br><span class="small">2222859043</span></td>
-        <td>
-          <ul>
-            <li>Worked out the kiosk-to-counter flow and the rule that the browser only sends <code>product_id</code> and <code>quantity</code>, never a price.</li>
-            <li>Planned the queue auto-refresh and the confirmation path that calls the stored procedure instead of redoing the sale logic in PHP.</li>
-            <li>Wrote the customer-facing kiosk messages and the “Start a new order” step after submission.</li>
-          </ul>
-        </td>
-        <td>
-          <ul>
-            <li><code>includes/kiosk.php</code> (anonymous session cookie, cart priced from the database, procedure wrapper), <code>kiosk.php</code>, <code>kiosk_api.php</code>, kiosk JavaScript and CSS.</li>
-            <li>Counter queue and confirmation pages: <code>counter/queue.php</code>, <code>counter/process.php</code>, queue JavaScript and counter CSS.</li>
-            <li>Direct POS terminal: <code>pos.php</code>, POS JavaScript and CSS.</li>
-            <li><code>tests/pos_flow_tests.php</code> and <code>docs/TESTING_POS.md</code>.</li>
-          </ul>
-        </td>
-      </tr>
-      <tr>
-        <td><strong>Jubaer Alam</strong><br><span class="small">2321267642</span></td>
-        <td>
-          <ul>
-            <li>Designed the reporting queries and inventory and audit screens around the existing views.</li>
-            <li>Planned the restocking flow and the difference between <code>restock</code>, <code>manual_adjustment</code> and <code>sale</code> audit entries.</li>
-            <li>Checked that the report and log pages only read the analytics database and do not join across the two schemas.</li>
-          </ul>
-        </td>
-        <td>
-          <ul>
-            <li>Shared layout, theme toggle, fonts and styling: <code>includes/layout/*</code>, <code>assets/css/style.css</code>, <code>assets/js/app.js</code>, <code>assets/js/theme.js</code>.</li>
-            <li>Inventory module: <code>products.php</code>, <code>product_form.php</code>, <code>suppliers.php</code>, <code>supplier_form.php</code>, <code>low_stock.php</code>, <code>restock.php</code>.</li>
-            <li>Reports and log viewers: <code>reports/sales.php</code>, <code>logs/stock_audit.php</code>, <code>logs/login_logs.php</code>.</li>
-            <li><code>docs/USER_GUIDE.md</code>, <code>docs/TESTING.md</code> and the final browser demo run for the screenshots.</li>
-          </ul>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-</section>
-
-<!-- ================================================================ TOC -->
-<section>
-  <h1>Contents</h1>
-  <ol class="toc-list">
-    <li><a href="#s1">1. Goals and Objectives <span class="toc-page">4</span></a>
-      <ul>
-        <li><a href="#s1-1">1.1 Problem statement and motivation <span class="toc-page">4</span></a></li>
-        <li><a href="#s1-2">1.2 Project goals <span class="toc-page">4</span></a></li>
-        <li><a href="#s1-3">1.3 Specific objectives and acceptance criteria <span class="toc-page">4</span></a></li>
-        <li><a href="#s1-4">1.4 Contribution to goals <span class="toc-page">5</span></a></li>
-      </ul>
-    </li>
-    <li><a href="#s2">2. Tools and Technologies <span class="toc-page">6</span></a>
-      <ul>
-        <li><a href="#s2-1">2.1 Technology stack <span class="toc-page">6</span></a></li>
-        <li><a href="#s2-2">2.2 Why we chose these <span class="toc-page">6</span></a></li>
-      </ul>
-    </li>
-    <li><a href="#s3">3. ER Diagram and Relational Schema <span class="toc-page">7</span></a>
-      <ul>
-        <li><a href="#s3-1">3.1 Entity-Relationship diagram (Chen notation) <span class="toc-page">7</span></a></li>
-        <li><a href="#s3-2">3.2 Relational schema diagram <span class="toc-page">8</span></a></li>
-        <li><a href="#s3-3">3.3 Relational schema in textbook notation <span class="toc-page">9</span></a></li>
-        <li><a href="#s3-4">3.4 Design decisions and integrity rules <span class="toc-page">10</span></a></li>
-      </ul>
-    </li>
-    <li><a href="#s4">4. Technical Documentation <span class="toc-page">11</span></a>
-      <ul>
-        <li><a href="#s4-1">4.1 System architecture <span class="toc-page">11</span></a></li>
-        <li><a href="#s4-2">4.2 Two-database connection layer <span class="toc-page">13</span></a></li>
-        <li><a href="#s4-3">4.3 Authentication, sessions and role-based access <span class="toc-page">13</span></a></li>
-        <li><a href="#s4-4">4.4 Self-service kiosk module <span class="toc-page">21</span></a></li>
-        <li><a href="#s4-5">4.5 Counter queue and kiosk confirmation <span class="toc-page">25</span></a></li>
-        <li><a href="#s4-6">4.6 Direct POS terminal <span class="toc-page">30</span></a></li>
-        <li><a href="#s4-7">4.7 Inventory, suppliers and restocking <span class="toc-page">31</span></a></li>
-        <li><a href="#s4-8">4.8 Sales reports, archival and audit views <span class="toc-page">38</span></a></li>
-        <li><a href="#s4-9">4.9 Data integrity: triggers, views and cross-database atomicity <span class="toc-page">43</span></a></li>
-        <li><a href="#s4-10">4.10 Testing and verification <span class="toc-page">45</span></a></li>
-        <li><a href="#s4-11">4.11 Security measures and limitations <span class="toc-page">46</span></a></li>
-      </ul>
-    </li>
-    <li><a href="#s5">5. Team Contributions, Conclusion and Future Work <span class="toc-page">48</span></a></li>
-    <li><a href="#refs">References <span class="toc-page">50</span></a></li>
-    <li><a href="#appA">Appendix A - Database import <span class="toc-page">51</span></a></li>
-    <li><a href="#appB">Appendix B - Project files <span class="toc-page">52</span></a></li>
-    <li><a href="#appC">Appendix C - Demo run data <span class="toc-page">53</span></a></li>
-  </ol>
-</section>
-
-
-<!-- ================================================================ SECTION 1 -->
-<h1 id="s1">1. Goals and Objectives</h1>
-
-<h2 id="s1-1">1.1 Problem statement and motivation</h2>
-<p>A small shop usually starts with a cash register and a stock spreadsheet. That works until two people edit the same stock row, or a customer asks whether an item is in stock while the counter is busy. We wanted to build a system where the database itself keeps stock, prices and audit history consistent, instead of trusting every PHP page to remember the right checks. In our design, stock can only change through the triggers on <code>transaction_items</code> or through an explicit manager restock, and all prices are read from the database.</p>
-<p>We also added a self-service kiosk because the project brief allowed an extra ordering channel. A customer can browse a restricted product view, add items to a cart and send an order number to the counter. The kiosk never reserves or deducts stock. When the cashier confirms the order, one stored procedure creates the sale, triggers the stock deduction and writes the audit log inside a single transaction. If anything fails, for example because another sale just used up the last units, the whole confirmation rolls back.</p>
-
-<h2 id="s1-2">1.2 Project goals</h2>
-<ol>
-  <li><strong>Keep one correct source of truth for stock and prices.</strong> Product prices, stock quantities and minimum alert levels are stored only in <code>pos_store_db</code>, and the browser never sends a price.</li>
-  <li><strong>Make counter checkout simple and reliable.</strong> A cashier should be able to complete a direct sale or confirm a kiosk order in a few clicks, with stock checked at the moment of sale.</li>
-  <li><strong>Let customers order without changing inventory.</strong> Building, editing and submitting a kiosk cart must not reserve or reduce stock.</li>
-  <li><strong>Keep the two databases consistent.</strong> A completed sale, its stock change and its audit rows should commit together even though live data and logs are in separate schemas.</li>
-  <li><strong>Record every important action.</strong> Stock movements (sales, voids, restocks and adjustments) and authentication events (login, failed login and logout) are stored in append-only log tables.</li>
-  <li><strong>Give managers useful information.</strong> Low-stock alerts with supplier contacts, daily sales and profit, top-selling products and an end-of-day archive.</li>
-  <li><strong>Enforce basic web security.</strong> Hashed passwords, prepared statements, CSRF tokens, session timeouts, login throttling and server-side role checks on every page.</li>
-  <li><strong>Follow the assignment rules.</strong> Use at least two databases with several tables each, and use only HTML, CSS, PHP and JavaScript without a framework.</li>
-</ol>
-
-<h2 id="s1-3">1.3 Specific objectives and acceptance criteria</h2>
-<div class="table-caption">Table 1.1 - Objectives and how we checked them</div>
-<table>
-  <thead><tr><th style="width:5%">#</th><th style="width:30%">Objective</th><th>How it is satisfied and checked</th></tr></thead>
-  <tbody>
-    <tr><td>O1</td><td>Maintain accurate stock at all times</td><td>Stock changes only through <code>transaction_items</code> triggers or a manager restock; no PHP page updates stock directly. The trigger rejects a sale when stock is too low (Figure 4.40).</td></tr>
-    <tr><td>O2</td><td>Provide a complete kiosk-to-counter workflow</td><td>A cart is built anonymously and submitted as order <code>K-000003</code> without changing stock (Section 4.4). The cashier confirms it into sale <code>T-20261218-000003</code> (Section 4.5).</td></tr>
-    <tr><td>O3</td><td>Guarantee one transaction per sale</td><td><code>sp_confirm_kiosk_order</code> locks the order row with <code>SELECT ... FOR UPDATE</code>, creates the sale, fires the triggers and marks the order confirmed in one transaction, with <code>ROLLBACK</code> on any error.</td></tr>
-    <tr><td>O4</td><td>Audit every stock movement and login</td><td>The demo run produces 7 stock audit rows (seed sale, restock, POS sale and kiosk sale) and 7 login log rows, including one failed attempt and one logout (Section 4.8).</td></tr>
-    <tr><td>O5</td><td>Report sales and archive daily summaries</td><td>The report shows 3 transactions, 7 items sold, net sales 210.00 and profit 82.00 for 18 Dec 2026; the archive procedure writes one row per date (Figures 4.31-4.36).</td></tr>
-    <tr><td>O6</td><td>Enforce role separation on the server</td><td>A cashier gets HTTP 403 on inventory pages (Figure 4.6); a manager cannot open admin pages; the HTTP test suite passes 10/10 checks.</td></tr>
-    <tr><td>O7</td><td>Use two databases on one InnoDB server</td><td><code>pos_store_db</code> has 9 base tables and <code>pos_analytics_logs_db</code> has 3, all using InnoDB (Figure 4.39), and there are no cross-database foreign keys.</td></tr>
-    <tr><td>O8</td><td>Test the application</td><td>Automated suites pass: 26/26 database and auth checks, 10/10 HTTP security checks, and 56/56 POS/kiosk flow checks recorded in <code>docs/TESTING_POS.md</code>.</td></tr>
-  </tbody>
-</table>
-
-<h2 id="s1-4">1.4 Contribution to goals</h2>
-<p>Here is a short breakdown of how each part of the system supports the goals above.</p>
-<div class="credit-grid">
-  <div class="card-mini">
-    <h4>Two-database design</h4>
-    <p>Live store tables are kept in <code>pos_store_db</code>, while append-only history and daily summaries live in <code>pos_analytics_logs_db</code>. Both databases are InnoDB on the same MariaDB server, which allows one transaction to write to both (Goals 4 and 5).</p>
-  </div>
-  <div class="card-mini">
-    <h4>Trigger-based stock control</h4>
-    <p><code>trg_transaction_items_bi</code> checks quantity and stock before an insert. <code>trg_transaction_items_ai</code> and <code>_ad</code> deduct or restore stock, and <code>trg_products_au</code> records every stock delta in the audit table. PHP cannot skip these rules (Goals 1 and 4).</p>
-  </div>
-  <div class="card-mini">
-    <h4>Stored procedures</h4>
-    <p><code>sp_submit_kiosk_order</code> checks for an empty cart and gives the order its public number. <code>sp_confirm_kiosk_order</code> turns a submitted order into a sale atomically. <code>sp_archive_daily_sales</code> writes or refreshes a daily summary without double counting (Goals 2, 3, 4 and 6).</p>
-  </div>
-  <div class="card-mini">
-    <h4>Restricted views</h4>
-    <p><code>vw_kiosk_catalog</code> only returns active, in-stock products and leaves out cost price and supplier columns. <code>vw_low_stock</code>, <code>vw_kiosk_pending_orders</code>, <code>vw_daily_sales</code> and <code>vw_top_selling_products</code> keep reporting and queue logic in the database (Goals 3, 5 and 6).</p>
-  </div>
-  <div class="card-mini">
-    <h4>Login and role checks</h4>
-    <p>PDO prepared statements, output escaping, CSRF tokens on all state-changing POST forms, session regeneration, timeouts, login lockout and role checks on every page protect the app (Goal 7).</p>
-  </div>
-  <div class="card-mini">
-    <h4>Simple PHP page structure</h4>
-    <p>Kiosk, counter, POS, inventory, report, log and admin pages all use the same bootstrap, layout and database helpers. We did not need a framework or build step to keep the code organised (Goal 8).</p>
-  </div>
+  <div class="date">18 December 2026</div>
 </div>
 
-<!-- ================================================================ SECTION 2 -->
-<h1 id="s2">2. Tools and Technologies</h1>
+<!-- ================= TABLE OF CONTENTS ================= -->
+<h1 class="first">Table of Contents</h1>
 
-<h2 id="s2-1">2.1 Technology stack</h2>
-<div class="table-caption">Table 2.1 - Technologies used and what we used them for</div>
-<table class="compact">
-  <thead><tr><th style="width:22%">Technology</th><th style="width:20%">Version / environment</th><th>Use in the project</th></tr></thead>
+<div class="toc">
+  <p class="lvl1">1. Introduction and Objectives <span class="pnum">3</span></p>
+  <p class="lvl2">1.1 Problem statement <span class="pnum">3</span></p>
+  <p class="lvl2">1.2 Objectives of the project <span class="pnum">3</span></p>
+  <p class="lvl2">1.3 Scope of the system <span class="pnum">3</span></p>
+  <p class="lvl2">1.4 How the work was divided <span class="pnum">4</span></p>
+
+  <p class="lvl1">2. Tools and Technologies Used <span class="pnum">5</span></p>
+  <p class="lvl2">2.1 Software used <span class="pnum">5</span></p>
+  <p class="lvl2">2.2 Why these tools were chosen <span class="pnum">5</span></p>
+  <p class="lvl2">2.3 Database features that were not used <span class="pnum">5</span></p>
+
+  <p class="lvl1">3. ER Diagram and Relational Schema <span class="pnum">6</span></p>
+  <p class="lvl2">3.1 Entities and relationships <span class="pnum">6</span></p>
+  <p class="lvl2">3.2 ER diagram <span class="pnum">7</span></p>
+  <p class="lvl2">3.3 Relational schema diagram <span class="pnum">8</span></p>
+  <p class="lvl2">3.4 Relational schema in textbook notation <span class="pnum">9</span></p>
+  <p class="lvl2">3.5 Foreign keys and cardinality <span class="pnum">10</span></p>
+  <p class="lvl2">3.6 Design decisions <span class="pnum">10</span></p>
+
+  <p class="lvl1">4. Technical Documentation <span class="pnum">11</span></p>
+  <p class="lvl2">4.1 System architecture <span class="pnum">11</span></p>
+  <p class="lvl2">4.2 The database connection layer <span class="pnum">11</span></p>
+  <p class="lvl2">4.3 Login, sessions and roles <span class="pnum">13</span></p>
+  <p class="lvl2">4.4 Self-service kiosk <span class="pnum">19</span></p>
+  <p class="lvl2">4.5 Counter queue and sale confirmation <span class="pnum">25</span></p>
+  <p class="lvl2">4.6 POS terminal for direct sales <span class="pnum">30</span></p>
+  <p class="lvl2">4.7 Inventory, suppliers and restocking <span class="pnum">33</span></p>
+  <p class="lvl2">4.8 Reports and daily sales archive <span class="pnum">41</span></p>
+  <p class="lvl2">4.9 Log viewers <span class="pnum">45</span></p>
+  <p class="lvl2">4.10 SQL queries used in the project <span class="pnum">47</span></p>
+  <p class="lvl2">4.11 Testing <span class="pnum">55</span></p>
+  <p class="lvl2">4.12 Limitations <span class="pnum">56</span></p>
+
+  <p class="lvl1">5. Team Contributions, Conclusion and Future Work <span class="pnum">58</span></p>
+  <p class="lvl2">5.1 Contribution of each member <span class="pnum">58</span></p>
+  <p class="lvl2">5.2 Conclusion <span class="pnum">58</span></p>
+  <p class="lvl2">5.3 Future work <span class="pnum">58</span></p>
+
+  <p class="lvl1">References <span class="pnum">60</span></p>
+
+  <p class="lvl1">Appendix A: Database Import Instructions <span class="pnum">61</span></p>
+  <p class="lvl1">Appendix B: Project File List <span class="pnum">62</span></p>
+  <p class="lvl1">Appendix C: Demo Run Data <span class="pnum">63</span></p>
+</div>
+
+<!-- ================= 1. INTRODUCTION ================= -->
+<h1>1. Introduction and Objectives</h1>
+
+<h2>1.1 Problem statement</h2>
+<p>
+A small retail shop usually keeps its stock in a notebook and records sales on paper.
+This creates three practical problems. First, the owner cannot tell how much of a
+product is left without walking to the shelf. Second, when a customer wants several
+items, the cashier has to write them down and calculate the total by hand, which is
+slow and easy to get wrong. Third, there is no record of who changed the stock, so
+shrinkage cannot be investigated.
+</p>
+<p>
+A second problem appears when the shop wants to let customers help themselves.
+If a customer is allowed to build a cart on a kiosk screen, that cart must not reduce
+the stock, because the customer may simply walk away. The stock should only change
+when a cashier actually takes the money. The cart therefore has to be stored as an
+order that waits at the counter, not as a sale.
+</p>
+
+<h2>1.2 Objectives of the project</h2>
+<p>The project has the following objectives:</p>
+<ol>
+  <li>Keep all products, categories and suppliers in a database instead of a notebook.</li>
+  <li>Let a cashier sell directly at the counter and print a receipt for the customer.</li>
+  <li>Let a customer build a cart at a public kiosk screen and send it to the counter.</li>
+  <li>Make sure the kiosk cart never changes the stock. Stock changes only when a
+      cashier confirms the payment.</li>
+  <li>Record every stock change with the old value, the new value and the reason, so
+      the manager can check the history later.</li>
+  <li>Show daily sales, total profit and best selling products to the manager.</li>
+  <li>Use two separate databases, one for the live shop data and one for the history
+      and report logs.</li>
+  <li>Restrict each feature to the correct staff role: cashier, manager or admin.</li>
+</ol>
+
+<h2>1.3 Scope of the system</h2>
+<p>
+The system covers the daily work of a single small shop. It has three kinds of users.
+A <strong>cashier</strong> sells at the counter, handles the kiosk queue and can view
+the low stock list. A <strong>manager</strong> does everything a cashier does and can
+also add products, change prices, restock, view reports and view the logs. An
+<strong>admin</strong> does everything a manager does and is the only role that can
+create or deactivate staff accounts.
+</p>
+<p>
+The system does not cover online payment, delivery, barcode scanner hardware, VAT or
+multi-branch operation. These were left out so that the project stays inside the
+topics covered by the lab manuals.
+</p>
+
+<h2>1.4 How the work was divided</h2>
+<p>
+The work was split by module so that each member could test their part separately and
+then join it to the rest. The database schema and the login system were written first,
+because every other page needs a connection and a signed-in user. The kiosk and the
+counter were written next, and the inventory and report pages came last.
+</p>
+
+<table>
+  <thead>
+    <tr><th style="width:28%">Member</th><th>Main responsibility</th></tr>
+  </thead>
   <tbody>
-    <tr><td><strong>HTML5</strong></td><td>Browser standard</td><td>Page structure for the kiosk, POS terminal, management pages and printable receipts. Forms use labels and proper input types.</td></tr>
-    <tr><td><strong>CSS3</strong></td><td>Custom properties, grid and flexbox</td><td>Shared responsive layout, bundled Inter and JetBrains Mono fonts, Catppuccin-based light/dark theme, plus kiosk, counter and POS styles.</td></tr>
-    <tr><td><strong>JavaScript (vanilla)</strong></td><td>ES6+, Fetch API</td><td>Kiosk cart and AJAX updates, POS dynamic cart, queue auto-refresh every 8 seconds, theme toggle and confirmation dialogs. No JavaScript framework or bundler.</td></tr>
-    <tr><td><strong>PHP</strong></td><td>8.2.12 (CLI and Apache module)</td><td>Server-side pages and JSON endpoints, sessions, PDO queries, prepared statements, CSRF checks, role guards, redirects and flash messages.</td></tr>
-    <tr><td><strong>MariaDB</strong></td><td>10.4.32-MariaDB, InnoDB</td><td>Two schemas: <code>pos_store_db</code> for live store data and <code>pos_analytics_logs_db</code> for logs and archived summaries. Views, triggers, stored procedures and transactions are written in SQL.</td></tr>
-    <tr><td><strong>PDO (MySQL driver)</strong></td><td>PHP extension</td><td>Two separate connections (<code>db_store()</code> and <code>db_logs()</code>), native prepared statements (<code>ATTR_EMULATE_PREPARES = false</code>), exception error mode and a transaction helper.</td></tr>
-    <tr><td><strong>phpMyAdmin</strong></td><td>Bundled with XAMPP</td><td>Used to import the SQL files and to run the SQL queries shown in the screenshots in Section 4.</td></tr>
-    <tr><td><strong>Apache / XAMPP</strong></td><td>Apache 2.4 + MariaDB + PHP on Windows</td><td>Local web server and database server used for development and for the demo run.</td></tr>
-    <tr><td><strong>Graphviz (dot)</strong></td><td>Graphviz</td><td>Used to lay out the relational schema diagram and the system architecture diagram from DOT source files. The Chen ERD is kept as SVG with double lines for total participation.</td></tr>
-    <tr><td><strong>Test scripts</strong></td><td>PHP CLI and cURL</td><td>Database/auth checks, HTTP security checks and the POS/kiosk flow test script run against the local Apache server.</td></tr>
+    <tr><td>Fahim Ahmed</td><td>Database schema, the two-database connection layer, login, sessions and role checks, staff account pages, setup scripts</td></tr>
+    <tr><td>Ariful Anam Afridi</td><td>Kiosk pages and cart, kiosk AJAX endpoint, counter queue, sale confirmation, POS terminal</td></tr>
+    <tr><td>Jubaer Alam</td><td>Inventory pages, suppliers, restocking, audit log viewer, sales reports, shared layout and styling, testing documents</td></tr>
   </tbody>
 </table>
 
-<h2 id="s2-2">2.2 Why we chose these</h2>
-<ul>
-  <li><strong>No framework:</strong> the assignment requires plain HTML, CSS, PHP and JavaScript. We also wanted to write the database rules ourselves so that they could be seen and tested directly.</li>
-  <li><strong>Rules inside the database:</strong> keeping stock validation, deduction and auditing in triggers means every sale path gets the same behaviour. The POS page and kiosk confirmation both insert <code>transaction_items</code>, so both fire the same triggers.</li>
-  <li><strong>Two schemas on one server:</strong> operational tables stay small and easy to read, while log tables are append-only and can be queried independently. Because both schemas use InnoDB on one MariaDB server, a single transaction can still update both.</li>
-  <li><strong>Native prepared statements:</strong> disabling emulated prepares makes MariaDB execute the prepared statements on the server, which removes the usual SQL injection risk from user input.</li>
-  <li><strong>Server-rendered pages with a little AJAX:</strong> most forms use normal POST and redirect. We used fetch and JSON only where the page needs to update without a reload, such as the kiosk cart, POS cart and counter queue.</li>
-</ul>
+<!-- ================= 2. TOOLS ================= -->
+<h1>2. Tools and Technologies Used</h1>
 
+<h2>2.1 Software used</h2>
+<table>
+  <thead>
+    <tr><th style="width:26%">Item</th><th>What it is used for</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>PHP 8</td><td>All server side logic. Every page is a PHP file that reads from the database and prints HTML.</td></tr>
+    <tr><td>MySQL / MariaDB</td><td>The database server. It stores the two databases on one server instance.</td></tr>
+    <tr><td>Apache</td><td>The web server that runs the PHP files.</td></tr>
+    <tr><td>XAMPP</td><td>The package that installs Apache, PHP, MySQL and phpMyAdmin together.</td></tr>
+    <tr><td>HTML and CSS</td><td>Page structure and styling. One shared stylesheet is used by every staff page.</td></tr>
+    <tr><td>JavaScript</td><td>Kiosk cart actions, queue auto refresh, POS cart, and the light/dark theme switch.</td></tr>
+    <tr><td>phpMyAdmin</td><td>Used to import the SQL files and to run the test queries shown in this report.</td></tr>
+    <tr><td>Git</td><td>Version control for the source code.</td></tr>
+    <tr><td>Graphviz</td><td>Used to draw the ER diagram and the schema diagram.</td></tr>
+  </tbody>
+</table>
 
-<!-- ================================================================ SECTION 3 -->
-<section class="landscape-page erd-page">
-  <h1 id="s3">3. ER Diagram and Relational Schema</h1>
-  <p id="s3-1"><strong>3.1 Entity-Relationship diagram (Chen notation).</strong> We drew the conceptual model as a classical Chen ER diagram: rectangles are entities, diamonds are relationships, ovals are attributes, and double lines mean total participation. Sections 3.2 and 3.3 then show the logical model as a relational schema diagram and in textbook relation notation, taken from <code>SCHEMA.md</code>.</p>
+<h2>2.2 Why these tools were chosen</h2>
+<p>
+The course allows only HTML, CSS, PHP and JavaScript, so no framework was used. All the
+SQL in the project is written as ordinary strings that are passed to
+<code>mysqli_query()</code>. Values that come from the browser are passed through
+<code>mysqli_real_escape_string()</code> before they are put into the query string.
+Rows are read with <code>mysqli_fetch_array()</code>.
+</p>
+<p>
+The project uses two databases on the same server. The first database,
+<code>pos_store_db</code>, holds the live shop data. The second database,
+<code>pos_analytics_logs_db</code>, holds the stock audit log, the login log and the
+saved daily sales summaries. The application opens one connection for each database,
+so the queries in the code always show which database they belong to.
+</p>
+
+<h2>2.3 Database features that were not used</h2>
+<p>
+An earlier draft of this project used views, triggers and stored procedures. They were
+removed on purpose. The lab manuals cover plain tables, keys, <code>SELECT</code>,
+<code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>, and the project now
+uses only those. Anything that a trigger would have done is done by the PHP page that
+performs the action, one small query at a time. This makes the logic easier to read and
+easier to explain during the viva.
+</p>
+<p>
+The following are also not used: stored functions, database events, generated columns,
+<code>ENUM</code> and <code>CHECK</code> constraints, PDO, prepared statements, and
+manual transactions with <code>beginTransaction()</code>. Columns such as
+<code>role</code>, <code>status</code> and <code>payment_method</code> are plain
+<code>VARCHAR</code> columns, and the PHP code checks the allowed values before it
+writes them.
+</p>
+
+<!-- ================= 3. ERD ================= -->
+<h1>3. ER Diagram and Relational Schema</h1>
+
+<h2>3.1 Entities and relationships</h2>
+<p>
+The design has twelve tables. Nine of them are in <code>pos_store_db</code> and three
+are in <code>pos_analytics_logs_db</code>. The entities are the following:
+</p>
+
+<table class="compact">
+  <thead>
+    <tr><th style="width:24%">Entity</th><th style="width:22%">Database</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>USERS</td><td>pos_store_db</td><td>A staff account. The role column decides what the person may do.</td></tr>
+    <tr><td>CATEGORIES</td><td>pos_store_db</td><td>A group such as Beverages or Snacks.</td></tr>
+    <tr><td>SUPPLIERS</td><td>pos_store_db</td><td>A company that supplies the products.</td></tr>
+    <tr><td>PRODUCTS</td><td>pos_store_db</td><td>An item for sale, with price, cost price and current stock.</td></tr>
+    <tr><td>KIOSK_SESSIONS</td><td>pos_store_db</td><td>One anonymous customer visit to the kiosk, identified by a token.</td></tr>
+    <tr><td>KIOSK_ORDERS</td><td>pos_store_db</td><td>A cart built at the kiosk. It is not a sale.</td></tr>
+    <tr><td>KIOSK_ORDER_ITEMS</td><td>pos_store_db</td><td>One product line inside a kiosk cart.</td></tr>
+    <tr><td>TRANSACTIONS</td><td>pos_store_db</td><td>A completed sale with its payment method and total.</td></tr>
+    <tr><td>TRANSACTION_ITEMS</td><td>pos_store_db</td><td>One product line inside a sale.</td></tr>
+    <tr><td>STOCK_AUDIT_LOGS</td><td>pos_analytics_logs_db</td><td>One row for every stock change, with the old and new quantity.</td></tr>
+    <tr><td>USER_LOGIN_LOGS</td><td>pos_analytics_logs_db</td><td>One row for every login, failed login and logout.</td></tr>
+    <tr><td>DAILY_SALES_ARCHIVAL</td><td>pos_analytics_logs_db</td><td>One saved summary row per day.</td></tr>
+  </tbody>
+</table>
+
+<p>
+The main relationships are: a category has many products; a supplier has many products;
+a kiosk session has many kiosk orders; a kiosk order has many order items; a sale has
+many sale items; a cashier has many sales; and a confirmed kiosk order has one sale.
+</p>
+
+<div class="landscape-page">
+  <h2>3.2 ER diagram</h2>
+  <p>
+    Figure 3.1 shows the ER diagram in Chen notation. Rectangles are entities, diamonds
+    are relationships and ovals are attributes. The underlined attribute in each entity
+    is the primary key. A double line means total participation: for example, every
+    product line must belong to exactly one kiosk order, and every kiosk order must
+    belong to one kiosk session.
+  </p>
   <figure>
-    <div class="diagram-wrap"><img src="assets/erd-chen-classical.svg" alt="Classical Chen ER diagram of the inventory and POS system"></div>
-    <figcaption><span class="fig-no">Figure 3.1</span>: Classical Chen ER diagram. Double lines show total participation. The links from the analytics entities to <code>pos_store_db</code> are logical (<code>product_id</code> or <code>reference_type</code> + <code>reference_id</code>), not foreign keys, because the analytics database is kept separate on purpose.</figcaption>
+    <img src="assets/erd-chen-classical.svg" alt="Chen ER diagram">
+    <figcaption>
+      Figure 3.1: ER diagram of the inventory and POS system. Double lines mark total
+      participation. The three log entities on the right have no foreign key to the
+      other database; they keep a copy of the product id and name plus a reference type
+      and reference id instead.
+    </figcaption>
   </figure>
-  <p class="figexpl">In the diagram, <code>USERS</code> cashiers write <code>TRANSACTIONS</code>, and a transaction can optionally come from a confirmed <code>KIOSK_ORDER</code>. Each transaction has many <code>TRANSACTION_ITEM</code> rows, and each item refers to one <code>PRODUCT</code> in one <code>CATEGORY</code> supplied by zero or one <code>SUPPLIER</code>. Anonymous <code>KIOSK_SESSION</code> rows own <code>KIOSK_ORDER</code> rows, which contain <code>KIOSK_ORDER_ITEM</code> rows. The three analytics entities (<code>STOCK_AUDIT_LOG</code>, <code>USER_LOGIN_LOG</code> and <code>DAILY_SALES_ARCHIVAL</code>) are in <code>pos_analytics_logs_db</code> and none of them has a cross-database foreign key.</p>
-</section>
+</div>
 
-<section class="landscape-page diagram-only">
-  <h2 id="s3-2" style="margin-top:0;">3.2 Relational schema diagram</h2>
+<div class="landscape-page">
+  <h2>3.3 Relational schema diagram</h2>
+  <p>
+    Figure 3.2 is the relational schema. Each box is one table, with its columns listed
+    in order. The key icon marks the primary key, the blue label marks a unique column
+    and the arrow marks a foreign key. Tables are grouped by the database they belong to.
+  </p>
   <figure>
-    <div class="diagram-wrap"><img src="assets/schema-diagram.svg" alt="Relational schema diagram grouped by database"></div>
-    <figcaption><span class="fig-no">Figure 3.2</span>: Relational schema diagram grouped by database. Each table shows its columns, primary key (PK), unique keys (UQ) and foreign keys (FK). Arrows only follow foreign keys inside the same database. The analytics tables on the right deliberately have no arrows.</figcaption>
+    <img src="assets/schema-diagram.svg" alt="Relational schema diagram">
+    <figcaption>
+      Figure 3.2: Relational schema of the two databases. The left group is
+      <code>pos_store_db</code> and the right group is
+      <code>pos_analytics_logs_db</code>. There are no arrows between the two groups
+      because the log tables are deliberately decoupled.
+    </figcaption>
   </figure>
-</section>
-<p>This diagram maps our tables back to the two schemas. The operational database looks like a star around <code>products</code> and <code>transactions</code>. <code>kiosk_orders</code> provides the bridge from the anonymous kiosk side to sales through the nullable <code>transactions.kiosk_order_id</code> foreign key. The analytics database has no foreign keys at all: its tables keep snapshots such as <code>product_name_snapshot</code> and store a logical reference and type, so the history is still readable after a product, user or price is changed.</p>
+</div>
 
-<h2 id="s3-3">3.3 Relational schema in textbook notation</h2>
-<p>Notation: <u>underlined</u> = primary key, <code>UQ</code> = unique, <code>FK → R(a)</code> = foreign key referencing relation <code>R</code>, attribute <code>a</code>, <code>GEN</code> = generated column. All tables use InnoDB and <code>utf8mb4</code>.</p>
+<h2>3.4 Relational schema in textbook notation</h2>
+<p>
+The underline marks the primary key and <code>UQ</code> marks a unique column. A foreign
+key is written as an arrow to the table and column it references.
+</p>
 
-<h3>Database 1 - <code>pos_store_db</code> (operational)</h3>
+<h3>Database 1: pos_store_db</h3>
 <pre><code>USERS(<u>id</u>, full_name, username UQ, password_hash, role, email, phone,
       is_active, created_at, last_login_at)
-      role ∈ {cashier, manager, admin}
 
 CATEGORIES(<u>id</u>, name UQ, description, created_at)
 
 SUPPLIERS(<u>id</u>, company_name, contact_person, phone, email, address, created_at)
 
 PRODUCTS(<u>id</u>, sku UQ, barcode UQ, name, description,
-         category_id FK → CATEGORIES.id,
-         supplier_id FK → SUPPLIERS.id,
+         category_id FK -&gt; CATEGORIES.id,
+         supplier_id FK -&gt; SUPPLIERS.id,
          price, cost_price, stock_qty, min_stock_alert, is_active,
          created_at, updated_at)
-         CHECK (price ≥ 0), CHECK (cost_price ≥ 0),
-         CHECK (stock_qty ≥ 0), CHECK (min_stock_alert ≥ 0)
 
 KIOSK_SESSIONS(<u>id</u>, session_token UQ, created_at, expires_at, status)
-               status ∈ {active, closed}
 
-KIOSK_ORDERS(<u>id</u>, session_id FK → KIOSK_SESSIONS.id, order_no UQ,
+KIOSK_ORDERS(<u>id</u>, session_id FK -&gt; KIOSK_SESSIONS.id, order_no UQ,
              status, created_at, submitted_at, confirmed_at,
-             confirmed_by FK → USERS.id, total_amount)
-             status ∈ {building, submitted, confirmed, cancelled}
+             confirmed_by FK -&gt; USERS.id, total_amount)
 
-KIOSK_ORDER_ITEMS(<u>id</u>, order_id FK → KIOSK_ORDERS.id,
-                  product_id FK → PRODUCTS.id, quantity, unit_price)
-                  CHECK (quantity &gt; 0)
+KIOSK_ORDER_ITEMS(<u>id</u>, order_id FK -&gt; KIOSK_ORDERS.id,
+                  product_id FK -&gt; PRODUCTS.id, quantity, unit_price)
 
-TRANSACTIONS(<u>id</u>, trans_no UQ, cashier_id FK → USERS.id,
-             kiosk_order_id FK → KIOSK_ORDERS.id (nullable),
+TRANSACTIONS(<u>id</u>, trans_no UQ, cashier_id FK -&gt; USERS.id,
+             kiosk_order_id FK -&gt; KIOSK_ORDERS.id (nullable),
              subtotal, discount_amount, total_amount, payment_method,
              trans_date, status)
-             payment_method ∈ {cash, card, mobile}
-             status ∈ {completed, voided}
 
-TRANSACTION_ITEMS(<u>id</u>, transaction_id FK → TRANSACTIONS.id,
-                  product_id FK → PRODUCTS.id, quantity, unit_price,
-                  line_total GEN = quantity × unit_price)
-                  CHECK (quantity &gt; 0)</code></pre>
+TRANSACTION_ITEMS(<u>id</u>, transaction_id FK -&gt; TRANSACTIONS.id,
+                  product_id FK -&gt; PRODUCTS.id, quantity, unit_price)</code></pre>
 
-<h3>Database 2 - <code>pos_analytics_logs_db</code> (history / reports)</h3>
-<p>These tables are intentionally decoupled from the operational schema: there are no cross-database foreign keys. They keep a snapshot of the product name or username plus <code>reference_type</code> and <code>reference_id</code> for traceability, and rows are only appended.</p>
+<p>
+The line total of a sale line is not stored as a column. Reports calculate
+<code>quantity * unit_price</code> inside the <code>SELECT</code> statement, so the value
+can never disagree with the two columns it comes from.
+</p>
+
+<h3>Database 2: pos_analytics_logs_db</h3>
 <pre><code>STOCK_AUDIT_LOGS(<u>id</u>, product_id, product_name_snapshot, change_type,
                  quantity_change, stock_before, stock_after,
                  reference_type, reference_id, notes, created_at)
-                 change_type ∈ {sale, void, restock, manual_adjustment, wastage}
 
 USER_LOGIN_LOGS(<u>id</u>, user_id, username, event_type, ip_address,
                 user_agent, event_at)
-                event_type ∈ {login, failed_login, logout}
 
 DAILY_SALES_ARCHIVAL(<u>id</u>, sales_date UQ, total_transactions,
                      total_items_sold, gross_sales, total_discount,
                      net_sales, total_profit, archived_at)</code></pre>
 
-<h2 id="s3-4">3.4 Design decisions and integrity rules</h2>
-<ul>
-  <li><strong>Cardinalities.</strong> A category has many products, a supplier can supply many products, a kiosk session can have many orders, an order has many items, and a transaction has many transaction items. Every transaction has one cashier. A kiosk order can be linked to at most one transaction, and a transaction can remember which kiosk order it came from.</li>
-  <li><strong>Generated column.</strong> <code>transaction_items.line_total</code> is <code>GENERATED ALWAYS AS (quantity * unit_price) STORED</code>. We never insert or update it from PHP, so a stored line total cannot disagree with quantity × price.</li>
-  <li><strong>Price snapshot and live price.</strong> Kiosk order items store the unit price read from <code>products</code> when the item is added, and confirmation uses those stored prices inside the procedure. The catalog and cart pages re-read the current price from the database on each request.</li>
-  <li><strong>Status values.</strong> Order status, transaction status, role, payment method and audit change type are limited to the values the UI uses, using <code>ENUM</code> columns and check constraints where needed.</li>
-  <li><strong>Foreign key actions.</strong> Foreign keys restrict deletion of rows that are still referenced, for example a supplier that still has products cannot be deleted by accident. Some child rows such as transaction items cascade with their transaction header where configured.</li>
-  <li><strong>Atomicity across the two databases.</strong> Both databases use InnoDB on the same server, so <code>trg_products_au</code> can insert a row into <code>pos_analytics_logs_db.stock_audit_logs</code> as part of the same transaction as the sale. If the sale rolls back, the audit row disappears as well.</li>
-</ul>
+<h2>3.5 Foreign keys and cardinality</h2>
+<table>
+  <thead>
+    <tr><th style="width:38%">Child column</th><th style="width:30%">References</th><th>Cardinality</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>PRODUCTS.category_id</td><td>CATEGORIES.id</td><td>many : 1</td></tr>
+    <tr><td>PRODUCTS.supplier_id</td><td>SUPPLIERS.id</td><td>many : 0 or 1</td></tr>
+    <tr><td>KIOSK_ORDERS.session_id</td><td>KIOSK_SESSIONS.id</td><td>many : 1</td></tr>
+    <tr><td>KIOSK_ORDERS.confirmed_by</td><td>USERS.id</td><td>many : 0 or 1</td></tr>
+    <tr><td>KIOSK_ORDER_ITEMS.order_id</td><td>KIOSK_ORDERS.id</td><td>many : 1</td></tr>
+    <tr><td>KIOSK_ORDER_ITEMS.product_id</td><td>PRODUCTS.id</td><td>many : 1</td></tr>
+    <tr><td>TRANSACTIONS.cashier_id</td><td>USERS.id</td><td>many : 1</td></tr>
+    <tr><td>TRANSACTIONS.kiosk_order_id</td><td>KIOSK_ORDERS.id</td><td>0 or 1 : 0 or 1</td></tr>
+    <tr><td>TRANSACTION_ITEMS.transaction_id</td><td>TRANSACTIONS.id</td><td>many : 1</td></tr>
+    <tr><td>TRANSACTION_ITEMS.product_id</td><td>PRODUCTS.id</td><td>many : 1</td></tr>
+  </tbody>
+</table>
 
+<h2>3.6 Design decisions</h2>
+<ol>
+  <li>
+    <strong>Two databases.</strong> The live shop data and the history data are kept
+    apart, as the assignment requires. The log database can grow without slowing down
+    the product and sale queries, and it can be backed up on its own.
+  </li>
+  <li>
+    <strong>No foreign keys across databases.</strong> MySQL foreign keys are meant to
+    stay inside one database. The log tables therefore keep
+    <code>product_id</code>, <code>reference_type</code> and
+    <code>reference_id</code> as an ordinary link. The audit page can still find the
+    product, and an old log row stays readable even if the product is deleted later.
+  </li>
+  <li>
+    <strong>The cart is not the sale.</strong> A kiosk order and a transaction are two
+    different tables. This is the most important rule in the project, and it is why the
+    kiosk can never change the stock.
+  </li>
+  <li>
+    <strong>The price is stored in the database.</strong> Both
+    <code>kiosk_order_items</code> and <code>transaction_items</code> keep a copy of the
+    unit price. The kiosk only sends a product id and a quantity, so a customer cannot
+    change the price from the browser.
+  </li>
+  <li>
+    <strong>One archive row per day.</strong> <code>sales_date</code> is
+    <code>UNIQUE</code> in <code>daily_sales_archival</code>. Archiving the same day
+    twice therefore refreshes the row instead of creating a duplicate.
+  </li>
+  <li>
+    <strong>Three normal forms.</strong> Each table stores one kind of fact, every
+    non-key column depends on the whole key, and no table stores another table's
+    descriptive column. The one deliberate copy is the product name and price inside a
+    sale line and an audit row, which is needed because those values may change later.
+  </li>
+</ol>
 
-<!-- ================================================================ SECTION 4 -->
-<h1 id="s4">4. Technical Documentation</h1>
-<p>This section goes through the implementation module by module, with short code extracts and screenshots from the running application. All screenshots were taken during one continuous demo on a freshly imported database. In the demo, the kiosk submitted order <code>K-000003</code>, the manager restocked Potato Chips by 13 units, the cashier made one POS sale and then confirmed the new kiosk order, the manager archived the day, and we ran a few SQL checks in phpMyAdmin to confirm the stored data.</p>
+<!-- ================= 4. TECHNICAL DOCUMENTATION ================= -->
+<h1>4. Technical Documentation</h1>
 
-<h2 id="s4-1">4.1 System architecture</h2>
-<p>The application is a simple three-layer PHP site without a framework. The browser requests normal PHP pages over HTTP, and two endpoints also return JSON for fetch calls: <code>kiosk_api.php</code> for cart actions and <code>counter/queue.php?format=json</code> for queue auto-refresh. Every PHP entry point includes <code>includes/bootstrap.php</code>, which loads the helpers, database functions and auth functions, sets the database timezone and checks session timeouts.</p>
+<h2>4.1 System architecture</h2>
+<p>
+The application is a normal PHP web application. The browser sends a request for a
+<code>.php</code> file to Apache. Apache runs the PHP code, the code talks to MySQL
+through <code>mysqli</code>, and the finished HTML page is sent back to the browser.
+There is no separate application server and no framework.
+</p>
+<p>
+Figure 4.1 shows the three layers. The browser layer runs the HTML, CSS and JavaScript.
+The PHP layer holds the pages and the shared <code>includes/</code> files. The data
+layer is the two databases on one MySQL server. The kiosk page talks to the same PHP
+layer through <code>kiosk_api.php</code>, which returns small JSON replies for the cart
+actions.
+</p>
 
-<section class="landscape-page">
-  <figure>
-    <div class="diagram-wrap"><img src="assets/architecture.svg" alt="System architecture diagram"></div>
-    <figcaption><span class="fig-no">Figure 4.1</span>: System architecture. Clients only talk to PHP pages and endpoints. PHP opens two PDO connections (<code>db_store()</code> and <code>db_logs()</code>) to the two schemas, while triggers and stored procedures can write audit rows inside the same MariaDB transaction.</figcaption>
-  </figure>
-  <p class="figexpl">The public kiosk does not need an employee session; it is identified by an anonymous kiosk cookie and reads only <code>vw_kiosk_catalog</code>. The cashier workspace uses the direct POS page and the kiosk queue. Managers and admins get the inventory, reports, logs and admin pages. The red dashed arrow from <code>pos_store_db</code> to <code>pos_analytics_logs_db</code> is the internal database write path: <code>trg_products_au</code> and the kiosk procedures are the only parts that write to both schemas, and they do it inside one transaction.</p>
-</section>
+<figure>
+  <img src="assets/architecture.svg" alt="System architecture" style="max-height:12cm">
+  <figcaption>Figure 4.1: Three layer architecture of the application.</figcaption>
+</figure>
 
-<h2 id="s4-2">4.2 Two-database connection layer</h2>
-<p><code>includes/db.php</code> has one function for each connection. <code>db_store()</code> returns a shared PDO connection to <code>pos_store_db</code> and <code>db_logs()</code> returns a separate connection to <code>pos_analytics_logs_db</code>. The database credentials are read from <code>config/config.php</code>, which is left out of Git; <code>config/config.example.php</code> is the committed example. Both connections turn off emulated prepares and use exception error mode.</p>
+<table>
+  <thead>
+    <tr><th style="width:30%">Folder / file</th><th>Purpose</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>includes/db.php</code></td><td>Opens the two <code>mysqli</code> connections and holds the query helpers.</td></tr>
+    <tr><td><code>includes/auth.php</code></td><td>Session start, login check, role check and the login log rows.</td></tr>
+    <tr><td><code>includes/helpers.php</code></td><td>Config loading, <code>base_url()</code>, HTML escaping, flash messages, small validators.</td></tr>
+    <tr><td><code>includes/kiosk.php</code></td><td>Anonymous kiosk session and all cart operations.</td></tr>
+    <tr><td><code>includes/layout/</code></td><td>Shared page header and footer used by every staff page.</td></tr>
+    <tr><td><code>inventory/</code>, <code>counter/</code>, <code>reports/</code>, <code>logs/</code>, <code>admin/</code></td><td>One folder per module.</td></tr>
+    <tr><td><code>sql/</code></td><td>The three import scripts: two schemas and the seed data.</td></tr>
+    <tr><td><code>assets/</code></td><td>Stylesheets, JavaScript and bundled fonts.</td></tr>
+  </tbody>
+</table>
 
-<div class="listing-title">Listing 4.1 - Connection options and the non-nesting transaction helper (<code>includes/db.php</code>)</div>
-<pre><code>$options = [
-    PDO::ATTR_ERRMODE            =&gt; PDO::ERRMODE_EXCEPTION,
-    PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES   =&gt; false,
-    PDO::ATTR_STRINGIFY_FETCHES  =&gt; false,
-    PDO::ATTR_PERSISTENT         =&gt; false,
-];
-$pdo = new PDO($dsn, $settings['user'], $settings['pass'], $options);
+<h2>4.2 The database connection layer</h2>
+<p>
+<code>includes/db.php</code> keeps one connection per database. A static array holds the
+links, so a page that runs ten queries still opens the connection only once. The
+settings come from <code>config/config.php</code>, which is not committed to the
+repository.
+</p>
 
-function db_transaction(callable $work, string $role = 'store') {
-    $pdo = db_connection($role);
-    if ($pdo-&gt;inTransaction()) {
-        throw new LogicException('db_transaction() cannot be nested on the same connection.');
+<pre><code>function db_connect(string $role = 'store')
+{
+    static $links = [];
+
+    if (isset($links[$role])) {
+        return $links[$role];
     }
-    $pdo-&gt;beginTransaction();
-    try {
-        $result = $work($pdo);
-        $pdo-&gt;commit();
-        return $result;
-    } catch (Throwable $e) {
-        if ($pdo-&gt;inTransaction()) {
-            $pdo-&gt;rollBack();
-        }
-        throw $e;
+
+    $settings = db_config();
+
+    $link = mysqli_connect(
+        $settings['host'],
+        $settings['user'],
+        $settings['pass'],
+        $settings[$role],
+        (int)$settings['port']
+    );
+
+    if (!$link) {
+        die('Could not connect to the database. Check config/config.php and make sure MySQL is running.');
     }
+
+    mysqli_set_charset($link, 'utf8mb4');
+
+    // Match the SQL session clock to PHP's clock.
+    mysqli_query($link, "SET time_zone = '" . date('P') . "'");
+
+    $links[$role] = $link;
+
+    return $link;
+}
+
+function db_store() { return db_connect('store'); }
+function db_logs()  { return db_connect('logs'); }</code></pre>
+
+<p>
+All queries go through five small helpers. <code>db_query()</code> runs a statement and
+stops with a readable message if it fails. <code>db_rows()</code> reads every row with
+<code>mysqli_fetch_array()</code>. <code>db_row()</code> reads the first row only, and
+<code>db_value()</code> reads one single value. <code>db_insert()</code> runs an
+<code>INSERT</code> and returns the new id from <code>mysqli_insert_id()</code>.
+</p>
+
+<pre><code>function db_rows(string $sql, string $role = 'store'): array
+{
+    $result = db_query($sql, $role);
+    $rows = [];
+
+    while ($row = mysqli_fetch_array($result, MYSQLI_ASSOC)) {
+        $rows[] = $row;
+    }
+
+    mysqli_free_result($result);
+
+    return $rows;
+}
+
+function db_insert(string $sql, string $role = 'store'): int
+{
+    db_query($sql, $role);
+
+    return (int)mysqli_insert_id(db_connect($role));
 }</code></pre>
 
-<p>Keeping two handles makes it harder for a page to write to the wrong schema by mistake. The <code>store</code> connection is used for normal operational work, and triggers can still reach the analytics schema from inside the database. We use <code>db_transaction()</code> for PHP operations that need more than one statement, such as a direct POS sale. Restocking uses its own explicit transaction and locks the product row with <code>SELECT ... FOR UPDATE</code>. Stored procedures that manage their own transaction (<code>sp_submit_kiosk_order</code>, <code>sp_confirm_kiosk_order</code> and <code>sp_archive_daily_sales</code>) are called with a normal prepared <code>CALL</code> and are never wrapped in <code>beginTransaction()</code>. That avoids an unexpected implicit commit or nested transaction error. <code>db_diagnostics()</code> uses the same connections to check both schemas for the admin database status page and the tests.</p>
+<p>
+Values that come from the browser are escaped before they enter a query string. The
+helper below returns the value already wrapped in single quotes, so the calling code
+does not add quotes of its own.
+</p>
 
-<h2 id="s4-3">4.3 Authentication, sessions and role-based access</h2>
-<p>Staff sign in through <code>login.php</code>, which calls <code>auth_attempt()</code> from <code>includes/auth.php</code>. Passwords are stored using <code>password_hash(PASSWORD_DEFAULT)</code> and checked with <code>password_verify()</code>. Unknown usernames and wrong passwords show the same generic error so the form does not reveal which usernames exist. After a successful login the session id is regenerated, the CSRF token is replaced, and the session stores the user id, username, role and a hash of the user agent. Failed attempts are counted per username and IP address. Every login, failed attempt and logout is written to <code>user_login_logs</code>.</p>
-<p>Each protected page calls <code>require_login()</code> and the relevant role check, such as <code>require_role(['manager', 'admin'])</code>, <code>require_role('cashier')</code> or the admin-only check. <code>index.php</code> shows different cards for each role, and <code>includes/layout/header.php</code> builds the sidebar from the same role checks. The checks run in PHP before any page HTML is printed, so hiding a menu link is not the only protection.</p>
+<pre><code>function db_escape($value): string
+{
+    if ($value === null) {
+        return 'NULL';
+    }
 
-<div class="listing-title">Listing 4.2 - Page guard and CSRF check used by protected modules</div>
-<pre><code>// Every protected management page (example: inventory/low_stock.php)
-require_once __DIR__ . '/../includes/bootstrap.php';
-require_role(['manager', 'admin']);
+    return "'" . mysqli_real_escape_string(db_store(), (string)$value) . "'";
+}</code></pre>
 
-// Every state-changing POST (example: counter/process.php)
-require_csrf();          // rejects requests without a valid per-session token
-// ... validate input, then call the database procedure
-$stmt = $store-&gt;prepare('CALL sp_confirm_kiosk_order(?, ?, ?)');
-$stmt-&gt;execute([$orderId, (int)$user['id'], $payment]);
-$stmt-&gt;closeCursor();</code></pre>
+<p>
+That gives query lines such as the one below, where the user id is cast to an integer
+and the text value is escaped:
+</p>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/01-login.png" alt="Login page">
-    <figcaption><span class="fig-no">Figure 4.2</span>: Employee sign-in page with a CSRF token in the form and a link to open the public kiosk.</figcaption>
-  </figure>
-  <p class="figexpl">The form posts <code>username</code>, <code>password</code> and a hidden CSRF token to <code>login.php</code>. This is the only sign-in page for staff; customers do not need an account to use the kiosk. The page only contains the sign-in form and the link to the customer kiosk. The credentials are checked against the <code>users</code> table with <code>password_verify()</code>. On success the session id is regenerated and the browser is redirected to the dashboard for that role.</p>
-</div>
+<pre><code>$row = db_row(
+    'SELECT id, full_name, username, password_hash, role, is_active
+       FROM users
+      WHERE username = ' . db_escape($username) . ' LIMIT 1'
+);</code></pre>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/08-login-failed.png" alt="Failed login message">
-    <figcaption><span class="fig-no">Figure 4.3</span>: A wrong password for Bashar Islam's manager account (<code>manager1</code>) redisplays the form with a generic error.</figcaption>
-  </figure>
-  <p class="figexpl">The failed attempt is written as <code>failed_login</code> in <code>pos_analytics_logs_db.user_login_logs</code> (it can be seen later in Figure 4.9 and Figure 4.10) and no session is created. The message does not say whether <code>manager1</code> exists. Repeated failures within the configured time window lock that username and IP pair for a while; our auth test checks that even the correct password is refused during lockout.</p>
-</div>
+<h2>4.3 Login, sessions and roles</h2>
+<p>
+<code>login.php</code> is the only page, together with <code>kiosk.php</code> and
+<code>kiosk_api.php</code>, that a visitor can open without signing in. Every other page
+starts with <code>require_role()</code>, so a page is protected even if the user types
+its address directly into the browser.
+</p>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/05-dashboard-admin.png" alt="Admin dashboard">
-    <figcaption><span class="fig-no">Figure 4.4</span>: Dashboard for Imrul Kader, the seeded admin (<code>admin</code>). It shows sales, low-stock and product summary cards and shortcuts to all modules.</figcaption>
-  </figure>
-  <p class="figexpl"><code>index.php</code> runs a few small aggregate queries through <code>db_store()</code>: active product count, low-stock count and today's net sales from <code>vw_daily_sales</code>. The page then shows different cards and navigation links depending on the signed-in role. The admin sees all sections including User accounts and Database status. The figures on the cards link to the filtered pages so the dashboard works as a quick summary rather than a separate report.</p>
-</div>
+<figure>
+  <img src="assets/screenshots/01-login.png" alt="Login page">
+  <figcaption>Figure 4.2: The login page.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/16-dashboard-cashier.png" alt="Cashier dashboard">
-    <figcaption><span class="fig-no">Figure 4.5</span>: Dashboard for Rakib Hossain, the seeded cashier (<code>cashier1</code>). Only the counter-related shortcuts (POS terminal and kiosk queue) are shown.</figcaption>
-  </figure>
-  <p class="figexpl">The same layout and controller adapt to the cashier role. Inventory, pricing, reports, logs and admin links are not printed, and those URLs are blocked on the server as well. This keeps cashiers limited to counter and queue work as required.</p>
-</div>
+<h3>Checking a username and password</h3>
+<p>
+The password is stored as a hash made by <code>password_hash()</code>. The login code
+reads the row for that username, then uses <code>password_verify()</code> to compare the
+typed password with the stored hash. A deactivated account is refused even when the
+password is correct.
+</p>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/17-403-denied.png" alt="403 access denied for cashier">
-    <figcaption><span class="fig-no">Figure 4.6</span>: Rakib Hossain (<code>cashier1</code>) tries to open <code>inventory/products.php</code> directly and gets HTTP 403 “Access denied”.</figcaption>
-  </figure>
-  <p class="figexpl">This shows that authorisation is checked in PHP on every request, not just hidden in the menu. <code>require_role(['manager', 'admin'])</code> calls <code>deny_access()</code>, which sends a 403 status and shows the denial page. No inventory data is printed and the page queries are not run.</p>
-</div>
+<pre><code>$row = db_row(
+    'SELECT id, full_name, username, password_hash, role, is_active
+       FROM users
+      WHERE username = ' . db_escape($username) . ' LIMIT 1'
+);
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/07-admin-users.png" alt="Admin user management page">
-    <figcaption><span class="fig-no">Figure 4.7</span>: Admin account management page listing the three seeded accounts: Imrul Kader (<code>admin</code>), Rakib Hossain (<code>cashier1</code>) and Bashar Islam (<code>manager1</code>), with role badges and active status.</figcaption>
-  </figure>
-  <p class="figexpl"><code>admin/users.php</code> and <code>admin/user_edit.php</code> are only available to the <code>admin</code> role. An admin can create an account with an initial password, change details or role, deactivate an account, and delete accounts that have no linked sales. The code stops an admin from deactivating or deleting their own account and protects the last active admin. Passwords are hashed in PHP before saving, so the database only ever stores the hash.</p>
-</div>
+if ($row !== null &amp;&amp; password_verify($password, (string)$row['password_hash'])) {
+    if ((int)$row['is_active'] !== 1) {
+        auth_record_event('failed_login', $username, (int)$row['id']);
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/06-admin-db-status.png" alt="Admin database status page">
-    <figcaption><span class="fig-no">Figure 4.8</span>: Admin database status page showing connection status, table counts, InnoDB usage and whether the expected views, triggers and procedures exist.</figcaption>
-  </figure>
-  <p class="figexpl"><code>admin/db_status.php</code> calls <code>db_diagnostics()</code>, which uses both PDO handles and queries <code>information_schema</code> to check that both schemas are reachable, every base table uses InnoDB and the expected database objects exist. We used this page during setup whenever a query failed, and it is a quick way to confirm the two-database requirement without printing any credentials.</p>
-</div>
+        return ['ok' =&gt; false, 'user' =&gt; null,
+                'error' =&gt; 'This account has been deactivated. Contact an administrator.'];
+    }
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/28-login-logs.png" alt="Login activity log viewer">
-    <figcaption><span class="fig-no">Figure 4.9</span>: Login activity page read from <code>pos_analytics_logs_db.user_login_logs</code>, showing sign-ins, the failed attempt and the logout from the demo with username, IP address, browser and time.</figcaption>
-  </figure>
-  <p class="figexpl">This read-only page is available to managers and admins and queries the second database through <code>db_logs()</code>. It shows 7 events during the demo: five successful sign-ins, one failed attempt for <code>manager1</code> (Bashar Islam) and one sign-out. The summary cards at the top count sign-ins, failed attempts and sign-outs separately.</p>
-</div>
+    db_query('UPDATE users SET last_login_at = NOW() WHERE id = ' . (int)$row['id']);
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-09-login-logs.png" alt="SQL query on user_login_logs">
-    <figcaption><span class="fig-no">Figure 4.10</span>: SQL result of <code>SELECT id, username, event_type, ip_address, event_at FROM pos_analytics_logs_db.user_login_logs ORDER BY id DESC LIMIT 12;</code> in phpMyAdmin.</figcaption>
-  </figure>
-  <p class="figexpl">The query returns the 7 login events from the demo. <code>event_type</code> tells us whether a row is a <code>login</code>, <code>failed_login</code> or <code>logout</code>. <code>user_id</code> is NULL when an unknown username is tried, and filled for real accounts. Since this table has no foreign key to <code>users</code> and is only appended to, the login history is still valid if an account is later deactivated or deleted.</p>
-</div>
+    auth_record_event('login', $row['username'], (int)$row['id']);
+    auth_login($user);
 
+    return ['ok' =&gt; true, 'user' =&gt; $user, 'error' =&gt; null];
+}
 
-<h2 id="s4-4">4.4 Self-service kiosk module</h2>
-<p>The kiosk is open to the public. On the first visit, <code>includes/kiosk.php</code> creates a <code>kiosk_sessions</code> row with a random token and stores it in an HttpOnly cookie. Later requests find the session and use its current <code>building</code> order. The product list comes only from <code>vw_kiosk_catalog</code>, which returns id, SKU, name, description, price and category for active products that have stock. Cart requests to <code>kiosk_api.php</code> send only <code>product_id</code> and <code>quantity</code>; PHP reads the price from the database and recalculates the total. The API supports add, update quantity, remove, clear, submit and new cart, and each call carries a kiosk CSRF token (sent in the body or in the <code>X-CSRF-Token</code> header).</p>
+auth_record_event('failed_login', $username, null);
 
-<div class="listing-title">Listing 4.3 - Submitting a kiosk order without wrapping the procedure in a PHP transaction (<code>includes/kiosk.php</code>)</div>
+return ['ok' =&gt; false, 'user' =&gt; null, 'error' =&gt; 'Invalid username or password.'];</code></pre>
+
+<p>
+Every attempt writes one row to <code>user_login_logs</code> in the logs database. The
+row records the event type, the username, the IP address and the browser's user agent.
+A wrong password writes <code>failed_login</code>, so the manager can see repeated
+failures on the log page.
+</p>
+
+<figure>
+  <img src="assets/screenshots/07-login-failed.png" alt="Failed login message">
+  <figcaption>Figure 4.3: The message shown after a wrong username or password. The attempt is also written to the login log.</figcaption>
+</figure>
+
+<h3>Storing the signed-in user</h3>
+<p>
+After a successful login only four values are kept in the session: the id, the full
+name, the username and the role. The password hash is never copied into the session.
+</p>
+
+<pre><code>function auth_login(array $user): void
+{
+    $_SESSION['user'] = [
+        'id'        =&gt; (int)$user['id'],
+        'full_name' =&gt; (string)$user['full_name'],
+        'username'  =&gt; (string)$user['username'],
+        'role'      =&gt; (string)$user['role'],
+    ];
+}
+
+function has_role($roles): bool
+{
+    $user = current_user();
+    if ($user === null) {
+        return false;
+    }
+
+    $roles = is_array($roles) ? $roles : [$roles];
+
+    return in_array((string)$user['role'], $roles, true);
+}</code></pre>
+
+<h3>Role checks on every page</h3>
+<p>
+<code>require_role()</code> first sends a signed-out visitor to the login page, then
+checks the role. If the role is wrong it answers with HTTP 403 and a short message
+instead of loading the page. The table below lists which role each module allows.
+</p>
+
+<pre><code>function require_role($roles): array
+{
+    require_login();
+
+    if (!has_role($roles)) {
+        deny_access();
+    }
+
+    return current_user() ?? [];
+}</code></pre>
+
+<table>
+  <thead>
+    <tr><th style="width:46%">Page</th><th>Allowed roles</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>index.php</code> (dashboard)</td><td>any signed-in user</td></tr>
+    <tr><td><code>pos.php</code>, <code>counter/queue.php</code>, <code>counter/process.php</code></td><td>cashier, manager, admin</td></tr>
+    <tr><td><code>inventory/*</code>, <code>reports/sales.php</code>, <code>logs/*</code></td><td>manager, admin</td></tr>
+    <tr><td><code>admin/users.php</code>, <code>admin/user_edit.php</code></td><td>admin only</td></tr>
+    <tr><td><code>kiosk.php</code>, <code>kiosk_api.php</code></td><td>public, no login</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <img src="assets/screenshots/16-403-denied.png" alt="403 page">
+  <figcaption>Figure 4.4: A cashier opening a manager only page gets the 403 message instead of the page content.</figcaption>
+</figure>
+
+<h3>Dashboards</h3>
+<p>
+The dashboard changes with the role. An administrator sees the shop totals, the low
+stock list and shortcuts to the staff accounts. A cashier sees the number of orders
+waiting at the counter and links to the POS screen and the queue.
+</p>
+
+<figure>
+  <img src="assets/screenshots/05-dashboard-admin.png" alt="Admin dashboard">
+  <figcaption>Figure 4.5: The dashboard for an administrator.</figcaption>
+</figure>
+
+<figure>
+  <img src="assets/screenshots/15-dashboard-cashier.png" alt="Cashier dashboard">
+  <figcaption>Figure 4.6: The dashboard for a cashier. The inventory and report links are not shown and are also blocked by the role check.</figcaption>
+</figure>
+
+<h3>Staff accounts</h3>
+<p>
+Only an administrator can open the staff account pages. The list shows the username,
+the role and whether the account is active. The edit page can change the name, the
+email, the role and the active flag, and it can set a new password. Two safety rules are
+enforced in PHP: an administrator cannot deactivate their own account, and the last
+active administrator cannot be deactivated.
+</p>
+
+<figure>
+  <img src="assets/screenshots/06-admin-users.png" alt="Staff accounts">
+  <figcaption>Figure 4.7: Staff account management, visible to the administrator only.</figcaption>
+</figure>
+
+<h2>4.4 Self-service kiosk</h2>
+<p>
+The kiosk is a public page. Nobody logs in. The browser is identified by a random
+64 character token that is stored in a <code>pos_kiosk_token</code> cookie and kept in
+<code>kiosk_sessions</code>. The session helper below resumes an active session when the
+token matches, and creates a new row when it does not.
+</p>
+
+<pre><code>function kiosk_session(bool $create = true): ?array
+{
+    $token = kiosk_token_from_request();
+
+    if ($token !== '') {
+        $session = db_row(
+            "SELECT id, session_token, created_at, expires_at, status
+               FROM kiosk_sessions
+              WHERE session_token = " . db_escape($token) . "
+                AND status = 'active'
+                AND (expires_at IS NULL OR expires_at &gt; NOW())
+              LIMIT 1"
+        );
+
+        if ($session !== null) {
+            kiosk_set_token_cookie($token);
+
+            return $session;
+        }
+    }
+
+    if (!$create) {
+        return null;
+    }
+
+    // ... create a new session row and cookie ...
+}</code></pre>
+
+<p>
+The catalog query reads only the columns that are safe to show in public. There is no
+<code>cost_price</code>, no supplier and no employee data. Only active products with
+stock above zero are listed.
+</p>
+
+<pre><code>$catalog = db_rows(
+    'SELECT p.id, p.sku, p.name, p.description, p.price, c.name AS category_name
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+      WHERE p.is_active = 1 AND p.stock_qty &gt; 0
+      ORDER BY c.name ASC, p.name ASC'
+);</code></pre>
+
+<figure>
+  <img src="assets/screenshots/02-kiosk-catalog.png" alt="Kiosk catalog">
+  <figcaption>Figure 4.8: The kiosk catalog with the product cards and the cart button.</figcaption>
+</figure>
+
+<h3>Adding to the cart</h3>
+<p>
+Adding a product is a small sequence of ordinary queries. The code reads the current
+price and stock from the products table, so the browser never sends a price. If the
+same product is already in the cart, its quantity is increased; otherwise a new
+<code>kiosk_order_items</code> row is inserted. Stock is never touched here.
+</p>
+
+<pre><code>function kiosk_add_item(int $orderId, int $productId, int $quantity): void
+{
+    $product = db_row(
+        'SELECT id, name, price, stock_qty
+           FROM products
+          WHERE id = ' . $productId . ' LIMIT 1'
+    );
+
+    if ($product === null || (int)$product['is_active'] !== 1) {
+        throw new KioskError('This product is not available.');
+    }
+
+    $stock = (int)$product['stock_qty'];
+    if ($stock &lt; 1) {
+        throw new KioskError('"' . $product['name'] . '" is out of stock.');
+    }
+
+    $existing = db_row(
+        'SELECT id, quantity FROM kiosk_order_items
+          WHERE order_id = ' . $orderId . ' AND product_id = ' . $productId . ' LIMIT 1'
+    );
+
+    $newQuantity = $quantity + ($existing !== null ? (int)$existing['quantity'] : 0);
+
+    if ($newQuantity &gt; $stock) {
+        throw new KioskError('Only ' . $stock . ' unit(s) of "' . $product['name'] . '" are available.');
+    }
+
+    if ($existing !== null) {
+        db_query(
+            'UPDATE kiosk_order_items
+                SET quantity = ' . $newQuantity . ',
+                    unit_price = ' . db_escape($product['price']) . '
+              WHERE id = ' . (int)$existing['id']
+        );
+    } else {
+        db_query(
+            "INSERT INTO kiosk_order_items (order_id, product_id, quantity, unit_price)
+             VALUES (" . $orderId . ', ' . $productId . ', ' . $quantity . ', '
+             . db_escape($product['price']) . ')'
+        );
+    }
+
+    kiosk_sync_total($orderId);
+}</code></pre>
+
+<figure>
+  <img src="assets/screenshots/03-kiosk-cart.png" alt="Kiosk cart">
+  <figcaption>Figure 4.9: A cart with two items built at the kiosk. The unit price is the value read from the database.</figcaption>
+</figure>
+
+<h3>Sending the order to the counter</h3>
+<p>
+When the customer presses <em>Send to Counter</em>, the cart becomes an order with the
+status <code>submitted</code> and an order number such as <code>K-000002</code>. The
+submission refreshes the stored unit prices from the products table and recalculates the
+total. It still does not change the stock; that only happens when a cashier confirms
+payment.
+</p>
+
 <pre><code>function kiosk_submit_order(int $orderId, int $sessionId): array
 {
-    // ... verify the order belongs to the session and the cart is not empty ...
-    // The procedure owns its transaction; never wrap this CALL in one.
-    $stmt = db_store()-&gt;prepare('CALL sp_submit_kiosk_order(?)');
-    $stmt-&gt;execute([$orderId]);
-    $stmt-&gt;closeCursor();
-    // ... re-read the order to return order_no and status ...
+    $order = kiosk_order_for_session($orderId, $sessionId);
+    if ($order === null) {
+        throw new KioskError('This kiosk order could not be found.');
+    }
+    if ($order['status'] !== 'building') {
+        throw new KioskError('This order has already been sent to the counter.');
+    }
+
+    $items = kiosk_cart_items($orderId);
+    if ($items === []) {
+        throw new KioskError('Add at least one item before sending your order.');
+    }
+
+    // Refresh the price snapshot from the products table.
+    db_query(
+        'UPDATE kiosk_order_items koi
+           JOIN products p ON p.id = koi.product_id
+            SET koi.unit_price = p.price
+          WHERE koi.order_id = ' . $orderId
+    );
+    kiosk_sync_total($orderId);
+
+    db_query(
+        "UPDATE kiosk_orders
+            SET status = 'submitted', submitted_at = NOW()
+          WHERE id = " . $orderId . " AND status = 'building'"
+    );
+
+    return kiosk_order_for_session($orderId, $sessionId);
 }</code></pre>
 
-<p>The procedure <code>sp_submit_kiosk_order</code> checks that the cart is not empty and raises <code>SIGNAL SQLSTATE '45000'</code> if it is. It assigns an order number made of <code>K-</code> plus the padded order id, changes the status from <code>building</code> to <code>submitted</code> and sets <code>submitted_at</code>. Nothing in this path reads or updates product stock.</p>
+<figure>
+  <img src="assets/screenshots/04-kiosk-submitted.png" alt="Order submitted">
+  <figcaption>Figure 4.10: After sending the order the kiosk shows the order number to tell the cashier.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/02-kiosk-catalog.png" alt="Kiosk catalog page">
-    <figcaption><span class="fig-no">Figure 4.11</span>: Public kiosk catalog with all 15 active products from <code>vw_kiosk_catalog</code>, category filter buttons, search and an empty cart panel.</figcaption>
-  </figure>
-  <p class="figexpl"><code>kiosk.php</code> renders product cards only from the restricted view, so no cost price, supplier contact, employee data or stock number is sent to the page. Prices come from the view. The cart panel on the right starts empty and explains that the cart does not change inventory. The category buttons (Beverages, Dairy, Personal Care, Snacks and Stationery) filter the list on the client side.</p>
-</div>
+<h3>The AJAX endpoint</h3>
+<p>
+The JavaScript cart calls <code>kiosk_api.php</code> with an action and a small JSON
+body. The PHP file checks the token, checks that the action is allowed, and calls the
+matching function from <code>includes/kiosk.php</code>. The reply is a JSON object with
+the refreshed cart and total.
+</p>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-03-vw-kiosk-catalog.png" alt="SQL query on vw_kiosk_catalog">
-    <figcaption><span class="fig-no">Figure 4.12</span>: SQL result showing <code>vw_kiosk_catalog</code> returns 15 active products with only six safe columns.</figcaption>
-  </figure>
-  <p class="figexpl">The query <code>SELECT * FROM pos_store_db.vw_kiosk_catalog ORDER BY id;</code> returns <code>id, sku, name, description, price, category_name</code>. The view joins <code>products</code> to <code>categories</code> and filters <code>is_active = 1 AND stock_qty &gt; 0</code>. Columns like <code>cost_price</code>, <code>supplier_id</code> and the employee tables are not available through this view, which matches our plan to show the kiosk as little data as possible.</p>
-</div>
+<pre><code>switch ($action) {
+    case 'cart':    // read the current cart
+    case 'add':     // product_id, quantity
+    case 'update':  // item_id, quantity
+    case 'remove':  // item_id
+    case 'clear':   // empty the open cart
+    case 'submit':  // send the open cart to the counter
+    case 'new_cart':// start a fresh cart for the next customer
+        ...
+        break;
+    default:
+        kiosk_api_fail('Unknown kiosk action.', 400);
+}</code></pre>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/03-kiosk-cart.png" alt="Kiosk cart with two items">
-    <figcaption><span class="fig-no">Figure 4.13</span>: Kiosk cart after adding one Mineral Water 500ml and one Chocolate Bar. The line totals and cart total (60.00) come from database prices.</figcaption>
-  </figure>
-  <p class="figexpl">Clicking “Add” sends a fetch POST to <code>kiosk_api.php</code> with the product id, quantity and CSRF token. The API inserts or updates the matching <code>kiosk_order_items</code> row and sends back the updated cart HTML and totals, so the page updates without reloading. The quantity buttons, remove and clear buttons all use the same endpoint. The API checks that the requested quantity is not more than the current stock when the item is added, but it does not reserve or deduct any stock.</p>
-</div>
+<h2>4.5 Counter queue and sale confirmation</h2>
+<p>
+The cashier opens the kiosk queue to see every order that is waiting for payment. The
+queue query groups the order rows and counts the item lines, so the cashier sees the
+order number, the time it was submitted, the number of lines, the total units and the
+total amount.
+</p>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/04-kiosk-submitted.png" alt="Kiosk order submitted state">
-    <figcaption><span class="fig-no">Figure 4.14</span>: After pressing “Send to Counter”, the kiosk shows order number <code>K-000003</code> and asks the customer to tell it to the cashier. A “Start a new order” button is available.</figcaption>
-  </figure>
-  <p class="figexpl">The submit action called <code>sp_submit_kiosk_order</code>, and the order status changed to <code>submitted</code>. The cart disappears and the order number is shown. The kiosk does not poll the counter or show payment status; the customer just takes the number to the cashier. Pressing “Start a new order” creates a fresh building cart for the next customer while the submitted order stays in the counter queue.</p>
-</div>
+<pre><code>function queue_pending_orders(): array
+{
+    return db_rows(
+        "SELECT ko.id, ko.order_no, ko.submitted_at, ko.total_amount,
+                COUNT(koi.id) AS item_count,
+                COALESCE(SUM(koi.quantity), 0) AS total_units
+           FROM kiosk_orders ko
+           LEFT JOIN kiosk_order_items koi ON koi.order_id = ko.id
+          WHERE ko.status = 'submitted'
+          GROUP BY ko.id, ko.order_no, ko.submitted_at, ko.total_amount
+          ORDER BY ko.submitted_at ASC, ko.id ASC"
+    );
+}</code></pre>
 
-<h2 id="s4-5">4.5 Counter queue and kiosk confirmation</h2>
-<p>Cashiers open <code>counter/queue.php</code> to see submitted orders from <code>vw_kiosk_pending_orders</code>. The page refreshes itself every eight seconds by fetching the same URL with <code>?format=json</code>. Clicking an order opens <code>counter/process.php</code>, which lists each requested item next to its current stock from <code>products</code>. If an item is short, the cashier can lower the quantity or remove the line before confirming. The page offers cash, card or mobile payment. Confirmation calls <code>sp_confirm_kiosk_order(order_id, cashier_id, payment_method)</code>. The procedure manages its own transaction, locks the order row to prevent double confirmation, calculates the total from the stored unit prices, inserts the <code>transactions</code> and <code>transaction_items</code> rows (which fires the stock triggers) and marks the order as confirmed.</p>
+<figure>
+  <img src="assets/screenshots/19-counter-queue.png" alt="Kiosk queue">
+  <figcaption>Figure 4.11: The queue shows order K-000002 waiting for payment. The same list is served as JSON for auto refresh.</figcaption>
+</figure>
 
-<div class="listing-title">Listing 4.4 - Main body of <code>sp_confirm_kiosk_order</code> (<code>sql/pos_store_db.sql</code>, shortened)</div>
-<pre><code>DECLARE EXIT HANDLER FOR SQLEXCEPTION
-BEGIN
-  ROLLBACK;
-  RESIGNAL;
-END;
+<h3>Reviewing an order</h3>
+<p>
+The process page loads the order and its lines with a <code>JOIN</code> against the
+products table, so the cashier sees the live stock and the current price of each line,
+not the price snapshot from the kiosk.
+</p>
 
-START TRANSACTION;
+<pre><code>function process_load_items(int $orderId): array
+{
+    return db_rows(
+        'SELECT koi.id, koi.product_id, koi.quantity, koi.unit_price,
+                p.sku, p.name, p.price AS current_price, p.stock_qty, p.is_active
+           FROM kiosk_order_items koi
+           JOIN products p ON p.id = koi.product_id
+          WHERE koi.order_id = ' . $orderId . '
+          ORDER BY koi.id ASC'
+    );
+}</code></pre>
 
-  -- Lock the order so two cashiers cannot check out the same kiosk order.
-  SELECT status INTO v_status FROM kiosk_orders WHERE id = p_order_id FOR UPDATE;
+<figure>
+  <img src="assets/screenshots/20-counter-process.png" alt="Processing an order">
+  <figcaption>Figure 4.12: The cashier reviews live stock, may adjust quantities and picks a payment method.</figcaption>
+</figure>
 
-  IF v_status IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Kiosk order not found.'; END IF;
-  IF v_status &lt;&gt; 'submitted' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Kiosk order is not waiting at the counter.';
-  END IF;
+<h3>Confirming the payment</h3>
+<p>
+The confirmation step is the only place, together with <code>pos.php</code>, where a
+kiosk cart becomes a sale. The PHP code first rechecks that the order is still
+<code>submitted</code> and that every line is active and in stock. Then it runs, in
+order: one <code>INSERT</code> into <code>transactions</code>, one
+<code>INSERT</code> per line into <code>transaction_items</code>, one
+<code>UPDATE products SET stock_qty</code> per line, one
+<code>INSERT</code> per line into <code>stock_audit_logs</code>, and finally the
+<code>UPDATE</code> that marks the kiosk order <code>confirmed</code>.
+</p>
 
-  SELECT COALESCE(SUM(unit_price * quantity), 0.00) INTO v_total
-    FROM kiosk_order_items WHERE order_id = p_order_id;
-
-  INSERT INTO transactions
-    (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
-     total_amount, payment_method, trans_date, status)
-  VALUES
-    (CONCAT('T-', DATE_FORMAT(NOW(), '%Y%m%d'), '-', LPAD(p_order_id, 6, '0')),
-     p_cashier_id, p_order_id, v_total, 0.00, v_total, p_payment_method, NOW(), 'completed');
-
-  SET v_trans_id = LAST_INSERT_ID();
-
-  -- Fires trg_transaction_items_bi / _ai (stock check + deduction + audit).
-  INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
-  SELECT v_trans_id, product_id, quantity, unit_price
-    FROM kiosk_order_items WHERE order_id = p_order_id;
-
-  UPDATE kiosk_orders
-     SET status = 'confirmed', confirmed_at = NOW(), confirmed_by = p_cashier_id
-   WHERE id = p_order_id;
-
-COMMIT;</code></pre>
-
-<div class="figure-embed">
-  <figure class="medium">
-    <img src="assets/screenshots/20-counter-queue.png" alt="Counter queue with two waiting kiosk orders">
-    <figcaption><span class="fig-no">Figure 4.15</span>: Kiosk queue page for Rakib Hossain (<code>cashier1</code>) showing two waiting orders: <code>K-000002</code> (225.00) and the new <code>K-000003</code> (60.00).</figcaption>
-  </figure>
-  <p class="figexpl">The summary cards show how many orders are waiting, total units waiting, age of the oldest order and confirmed orders today. The waiting table is built from <code>vw_kiosk_pending_orders</code>. The “Auto-refresh every 8s” indicator shows that <code>assets/js/queue.js</code> polls <code>queue.php?format=json</code> and updates the table without a full reload. Neither waiting order has changed stock at this point.</p>
-</div>
-
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-02-vw-pending-orders.png" alt="SQL query on vw_kiosk_pending_orders">
-    <figcaption><span class="fig-no">Figure 4.16</span>: SQL result of <code>vw_kiosk_pending_orders</code> before confirmation. Only <code>submitted</code> orders are returned, with item and unit counts.</figcaption>
-  </figure>
-  <p class="figexpl">The view joins <code>kiosk_orders</code> with <code>kiosk_order_items</code>, filters <code>status = 'submitted'</code> and groups by order to produce <code>item_count</code> and <code>total_units</code>. The building order <code>K-000001</code> and any confirmed orders are left out by the status filter, so the cashier queue only contains orders that are actually waiting for payment.</p>
-</div>
-
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/21-counter-process.png" alt="Counter confirmation page for K-000003">
-    <figcaption><span class="fig-no">Figure 4.17</span>: Confirmation page for <code>K-000003</code>. It checks the requested lines against live stock (Mineral Water 117 available, Chocolate Bar 59 available) and offers quantity controls and payment methods.</figcaption>
-  </figure>
-  <p class="figexpl"><code>counter/process.php</code> re-reads the order and joins each item with the current <code>products.stock_qty</code> and <code>is_active</code> flag. The cashier can reduce a quantity or set it to 0 to remove the line, which handles short stock without reserving anything earlier. The form has a CSRF token and posts <code>action=confirm</code> with the selected payment method. At this point the earlier POS sale has already reduced water to 117 and chocolate to 59, and the page shows those live values.</p>
-</div>
-
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/22-counter-receipt.png" alt="Confirmed kiosk order receipt">
-    <figcaption><span class="fig-no">Figure 4.18</span>: Receipt after confirmation. Kiosk order <code>K-000003</code> became transaction <code>T-20261218-000003</code>, paid by mobile, total 60.00, cashier Rakib Hossain.</figcaption>
-  </figure>
-  <p class="figexpl">No PHP transaction was used around the confirmation. The procedure created the sale itself, and inserting into <code>transaction_items</code> fired <code>trg_transaction_items_ai</code> to deduct one water and one chocolate, and <code>trg_products_au</code> to write the two audit rows into the analytics database. All of it committed together. The page then reads the new transaction and its items and displays the receipt, with links back to the queue and the POS terminal.</p>
-</div>
-
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/23-counter-queue-after.png" alt="Counter queue after confirming K-000003">
-    <figcaption><span class="fig-no">Figure 4.19</span>: Queue after confirmation. Only <code>K-000002</code> is left waiting, and <code>K-000003</code> appears under the confirmed kiosk orders for today with receipt <code>T-20261218-000003</code>.</figcaption>
-  </figure>
-  <p class="figexpl">The pending view no longer returns the confirmed order because its status is now <code>confirmed</code>. The lower table lists today's confirmed kiosk orders with the cashier name, confirmation time, total and a “View receipt” link. This closes the kiosk-to-counter flow and also lets the cashier open the receipt again if the customer comes back with a question.</p>
-</div>
-
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-04-transactions.png" alt="SQL query on transactions">
-    <figcaption><span class="fig-no">Figure 4.20</span>: SQL result showing the three completed transactions: seeded sale <code>T-DEMO-0001</code>, direct POS sale <code>T-20261218-193816-2525</code>, and kiosk sale <code>T-20261218-000003</code> with <code>kiosk_order_id = 3</code>.</figcaption>
-  </figure>
-  <p class="figexpl">The query selects the identifying and money columns from <code>transactions</code>. Only the kiosk sale has a non-null <code>kiosk_order_id</code>; the POS sale and the seeded sale have NULL there. All three rows are <code>completed</code>. The confirmation procedure generated the kiosk receipt number from the order id, while the POS page generated a timestamp-and-random receipt number.</p>
-</div>
-
-
-<h2 id="s4-6">4.6 Direct POS terminal</h2>
-<p><code>pos.php</code> is the page cashiers use for direct counter sales. They search or scan a product and add it to a JavaScript cart. The line prices on the page come from the server-rendered product list, not from editable fields. On checkout, PHP validates the cart, calculates the total from database prices and inserts one <code>transactions</code> row plus one <code>transaction_items</code> row per line inside <code>db_transaction()</code>. The same triggers that handle kiosk sales check stock, deduct it and write the audit rows. If any line fails, the transaction rolls back and no partial sale is saved.</p>
-
-<div class="listing-title">Listing 4.5 - POS checkout inserts the header and lines; triggers handle stock and audit (<code>pos.php</code>)</div>
-<pre><code>// Inside the transaction callback: compute totals from server-side prices.
-$pdo-&gt;prepare(
+<pre><code>$transactionId = db_insert(
     "INSERT INTO transactions
         (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
          total_amount, payment_method, trans_date, status)
-     VALUES (?, ?, NULL, ?, 0.00, ?, ?, NOW(), 'completed')"
-)-&gt;execute([$transNo, (int)$user['id'], $total, $total, $payment]);
-
-$transactionId = (int)$pdo-&gt;lastInsertId();
-
-// Inserts fire trg_transaction_items_bi / _ai: stock check,
-// deduction and the audit row are all handled by the database.
-$insertItem = $pdo-&gt;prepare(
-    'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
-     VALUES (?, ?, ?, ?)'
+     VALUES (" . db_escape($transNo) . ', ' . (int)$user['id'] . ', ' . $orderId . ', '
+     . $total . ', 0.00, ' . $total . ', ' . db_escape($payment) . ", NOW(), 'completed')"
 );
+
+foreach ($freshItems as $item) {
+    $quantity = (int)$item['quantity'];
+    $unitPrice = (float)$item['current_price'];
+    $productId = (int)$item['product_id'];
+    $stockBefore = (int)$item['stock_qty'];
+    $stockAfter = $stockBefore - $quantity;
+
+    db_query(
+        'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
+         VALUES (' . $transactionId . ', ' . $productId . ', ' . $quantity . ', '
+        . db_escape($unitPrice) . ')'
+    );
+
+    db_query('UPDATE products SET stock_qty = ' . $stockAfter . ' WHERE id = ' . $productId);
+
+    db_query(
+        "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+            (product_id, product_name_snapshot, change_type, quantity_change,
+             stock_before, stock_after, reference_type, reference_id, notes)
+         VALUES (" . $productId . ', ' . db_escape($item['name']) . ", 'sale', "
+         . (-$quantity) . ', ' . $stockBefore . ', ' . $stockAfter . ", 'sale', "
+         . $transactionId . ', ' . db_escape('Kiosk order ' . $order['order_no']) . ')'
+    );
+}
+
+db_query(
+    "UPDATE kiosk_orders
+        SET status = 'confirmed', confirmed_at = NOW(),
+            confirmed_by = " . (int)$user['id'] . ',
+            total_amount = ' . $total . '
+      WHERE id = ' . $orderId
+);</code></pre>
+
+<figure>
+  <img src="assets/screenshots/21-counter-receipt.png" alt="Counter receipt">
+  <figcaption>Figure 4.13: The receipt view after confirming K-000002.</figcaption>
+</figure>
+
+<p>
+After confirmation the order disappears from the pending queue. The queue page below
+shows that the next refresh no longer lists it.
+</p>
+
+<figure>
+  <img src="assets/screenshots/22-counter-queue-after.png" alt="Queue after confirmation">
+  <figcaption>Figure 4.14: The queue after the confirmation. Order K-000002 is gone and the counter is ready for the next order.</figcaption>
+</figure>
+
+<h2>4.6 POS terminal for direct sales</h2>
+<p>
+<code>pos.php</code> is a normal checkout for customers who pay at the counter without
+using the kiosk. The cashier searches the catalog, adds products to a cart on the left,
+and the total updates as items are added. The page uses the same sale steps as the
+counter confirmation: create the transaction, insert the lines, update the stock and
+write the audit rows.
+</p>
+
+<figure>
+  <img src="assets/screenshots/17-pos-cart.png" alt="POS terminal">
+  <figcaption>Figure 4.15: The POS screen with a cart and the checkout controls.</figcaption>
+</figure>
+
+<p>
+The sale block in <code>pos.php</code> is the same shape as the counter block, except
+that <code>kiosk_order_id</code> is <code>NULL</code> because there is no kiosk order.
+</p>
+
+<pre><code>$transactionId = db_insert(
+    "INSERT INTO transactions
+        (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
+         total_amount, payment_method, trans_date, status)
+     VALUES (" . db_escape($transNo) . ', ' . (int)$user['id'] . ', NULL, '
+     . $total . ', 0.00, ' . $total . ', ' . db_escape($payment) . ", NOW(), 'completed')"
+);
+
 foreach ($items as $item) {
-    $insertItem-&gt;execute([$transactionId, $item['product_id'], $item['quantity'], $item['unit_price']]);
+    db_query(
+        'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
+         VALUES (' . $transactionId . ', ' . $item['product_id'] . ', '
+        . $item['quantity'] . ', ' . db_escape($item['unit_price']) . ')'
+    );
+
+    $stockAfter = $item['stock_before'] - $item['quantity'];
+    db_query('UPDATE products SET stock_qty = ' . $stockAfter . ' WHERE id = ' . $item['product_id']);
+
+    db_query(
+        "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+            (product_id, product_name_snapshot, change_type, quantity_change,
+             stock_before, stock_after, reference_type, reference_id, notes)
+         VALUES (" . $item['product_id'] . ', ' . db_escape($item['name']) . ", 'sale', "
+         . (-$item['quantity']) . ', ' . $item['stock_before'] . ', ' . $stockAfter
+         . ", 'sale', " . $transactionId . ', ' . db_escape('POS sale ' . $transNo) . ')'
+    );
 }</code></pre>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/18-pos-cart.png" alt="POS terminal with a two-line cart">
-    <figcaption><span class="fig-no">Figure 4.21</span>: Direct POS terminal with Chocolate Bar and Mineral Water in the cart, total 60.00 and card selected as payment method.</figcaption>
-  </figure>
-  <p class="figexpl">The page lists active products with their current stock and lets the cashier add items, change quantities and pick cash, card or mobile. <code>assets/js/pos.js</code> manages the cart display. The submitted form only carries product ids and quantities with a CSRF token; PHP recalculates every line price and the total before saving, so editing the page in the browser cannot change the amount stored.</p>
-</div>
+<figure>
+  <img src="assets/screenshots/18-pos-receipt.png" alt="POS receipt">
+  <figcaption>Figure 4.16: The receipt shown after a direct POS sale.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/19-pos-receipt.png" alt="POS sale receipt">
-    <figcaption><span class="fig-no">Figure 4.22</span>: Receipt for POS sale <code>T-20261218-193816-2525</code> (card, 60.00, cashier Rakib Hossain), with the time and line items.</figcaption>
-  </figure>
-  <p class="figexpl">When the sale committed, both lines went through the trigger path. Mineral Water dropped from 118 to 117 and Chocolate Bar from 60 to 59, and two <code>sale</code> audit rows were inserted. The receipt reads the saved <code>transactions</code> and <code>transaction_items</code> rows back from the database, including the generated <code>line_total</code>, so the printed values come from the same data that was committed.</p>
-</div>
+<h2>4.7 Inventory, suppliers and restocking</h2>
+<h3>The product list</h3>
+<p>
+The inventory page lists the products with search and filter controls. The search text,
+category, supplier and stock filters are each turned into one <code>WHERE</code>
+condition, joined with <code>AND</code>. The page shows the price, the cost price, the
+current stock and the low stock badge.
+</p>
 
-<h2 id="s4-7">4.7 Inventory, suppliers and restocking</h2>
-<p>Managers and admins maintain the catalog through <code>inventory/products.php</code>, <code>inventory/product_form.php</code>, <code>inventory/suppliers.php</code> and <code>inventory/supplier_form.php</code>. A product form covers its identity (SKU, barcode, name, description), category and supplier, selling price and cost price, current stock, minimum alert level and active flag. Restocking uses <code>inventory/restock.php</code>. It opens a transaction, locks the product row with <code>SELECT ... FOR UPDATE</code>, calculates the new quantity, rejects a negative result and updates <code>products.stock_qty</code>. <code>trg_products_au</code> then labels the change as <code>restock</code> for a stock increase or <code>manual_adjustment</code> for a decrease, and writes the audit row in the same transaction. The low-stock page reads <code>vw_low_stock</code>, which also joins supplier contact details. Our seed data now has 15 products across 5 categories and 3 suppliers.</p>
+<pre><code>$where = [];
+$where[] = '(p.name LIKE ' . $like . ' OR p.sku LIKE ' . $like . ' OR p.barcode LIKE ' . $like . ')';
+if ($categoryId &gt; 0) {
+    $where[] = 'p.category_id = ' . $categoryId;
+}
+if ($supplierId &gt; 0) {
+    $where[] = 'p.supplier_id = ' . $supplierId;
+}
+if ($status === 'active')     { $where[] = 'p.is_active = 1'; }
+if ($status === 'inactive')   { $where[] = 'p.is_active = 0'; }
+if ($stockFilter === 'low')   { $where[] = 'p.stock_qty &lt;= p.min_stock_alert'; }
+if ($stockFilter === 'none')  { $where[] = 'p.stock_qty = 0'; }
+$whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/09-inventory-products.png" alt="Inventory product list">
-    <figcaption><span class="fig-no">Figure 4.23</span>: Inventory product list with search, category, supplier, status and stock filters. It shows all 15 seeded products with their prices, costs and live stock levels.</figcaption>
-  </figure>
-  <p class="figexpl"><code>inventory/products.php</code> builds a parameterised query from the optional search and filter fields (name/SKU/barcode, category, supplier, active status and stock level) and joins categories and suppliers for the table. Stock badges make low items easy to spot. Each row has buttons to edit, restock or toggle active status. Price and cost columns are only shown in the manager and admin workspace.</p>
-</div>
+$totalRows = (int)db_value("SELECT COUNT(*) FROM products p{$whereSql}");
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/10-product-edit.png" alt="Product edit form">
-    <figcaption><span class="fig-no">Figure 4.24</span>: Editing Potato Chips 90g (<code>id = 3</code>). The form shows its SKU, barcode, category, supplier, price 50.00, cost price 30.00, stock 7, minimum alert 10 and active status.</figcaption>
-  </figure>
-  <p class="figexpl"><code>inventory/product_form.php</code> handles both adding and editing products. It checks required fields, SKU and barcode uniqueness, non-negative prices and whole-number stock values before running prepared statements. If a manager edits stock directly here instead of using the restock page, the database trigger still records it as a manual adjustment, so an edit cannot skip the audit log.</p>
-</div>
+$rows = db_rows(
+    "SELECT p.id, p.sku, p.barcode, p.name, p.price, p.cost_price, p.stock_qty,
+            c.name AS category_name, s.company_name AS supplier_name
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+      {$whereSql}
+      ORDER BY p.is_active DESC, p.name ASC
+      LIMIT {$perPage} OFFSET {$offset}"
+);</code></pre>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/11-suppliers.png" alt="Suppliers list">
-    <figcaption><span class="fig-no">Figure 4.25</span>: Supplier directory with the three seeded suppliers (Fresh Supply Co., Metro Distributors and City Wholesale), contact details and linked product counts.</figcaption>
-  </figure>
-  <p class="figexpl"><code>inventory/suppliers.php</code> allows searching by company, contact person, phone or email, and creating, editing or deleting suppliers through <code>supplier_form.php</code>. Each supplier row shows how many products reference it. Before deleting, the page checks the product count and refuses the delete if any products are still linked, so the foreign key is not hit by surprise.</p>
-</div>
+<figure>
+  <img src="assets/screenshots/08-inventory-products.png" alt="Inventory product list">
+  <figcaption>Figure 4.17: The product list with search, category and stock filters and pagination.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/12-low-stock.png" alt="Low stock alerts before restocking">
-    <figcaption><span class="fig-no">Figure 4.26</span>: Low-stock page before restocking. Potato Chips 90g is the only item at or below its minimum (7 units in stock against a minimum of 10, short by 3), and its supplier contact is shown with a restock link.</figcaption>
-  </figure>
-  <p class="figexpl">The page calculates summary counts (items low, out of stock and total shortfall) and lists rows from <code>vw_low_stock</code>. The view already filters <code>is_active = 1 AND stock_qty &lt;= min_stock_alert</code> and joins suppliers, so the reorder rule is kept in the database rather than in PHP. The “Restock” button opens the restock form with that product and the shortfall amount filled in.</p>
-</div>
+<h3>Adding and editing a product</h3>
+<p>
+The product form creates a new product or updates an existing one. On a new product the
+opening stock is written with the insert, and one audit row is written as well, so the
+stock history starts with an honest <em>opening stock</em> entry instead of nothing.
+</p>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-01-vw-low-stock.png" alt="SQL query on vw_low_stock">
-    <figcaption><span class="fig-no">Figure 4.27</span>: SQL result of <code>vw_low_stock</code> returning exactly one row before the demo restock: Potato Chips 90g with stock 7, minimum 10 and supplier details.</figcaption>
-  </figure>
-  <p class="figexpl">This view states the reorder condition directly in SQL. Before the restock, only Potato Chips was at or below its threshold; the other 14 products were above their minimums. Running the same query after restocking returns no rows, which matches Figure 4.30 and shows that the page is not reading a cached flag.</p>
-</div>
+<pre><code>// New product: opening stock counts as the first stock movement.
+if (!$isEdit) {
+    db_query("INSERT INTO products
+        (sku, barcode, name, description, category_id, supplier_id,
+         price, cost_price, stock_qty, min_stock_alert, is_active)
+        VALUES (... " . (int)$values['stock_qty'] . ' ...)');
+    $productId = (int)mysqli_insert_id(db_store());
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/13-restock-form.png" alt="Restock form with movement details">
-    <figcaption><span class="fig-no">Figure 4.28</span>: Restock form with Potato Chips 90g preselected, movement type “Stock in”, quantity 13, and the recent stock movements panel on the right.</figcaption>
-  </figure>
-  <p class="figexpl">The form submits a direction (<code>in</code> or <code>out</code>), a positive whole-number quantity, the product id and a CSRF token. The side panel reads the audit log through <code>db_logs()</code> and already shows the two sale deductions from the seed transaction. Stock-in is logged as <code>restock</code> and stock-out as <code>manual_adjustment</code>.</p>
-</div>
+    db_query(
+        "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+            (product_id, product_name_snapshot, change_type, quantity_change,
+             stock_before, stock_after, reference_type, reference_id, notes)
+         VALUES (" . $productId . ', ' . db_escape($values['name']) . ", 'opening_stock', "
+         . $opening . ', 0, ' . $opening . ", 'product', " . $productId . ', ...)'
+    );
+}</code></pre>
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/14-restock-done.png" alt="Restock completed and stock audit updated">
-    <figcaption><span class="fig-no">Figure 4.29</span>: After applying +13, the page shows “Stock is now 20”, a new Restock +13 row (7 to 20) in recent movements, and Potato Chips as Healthy in the product table.</figcaption>
-  </figure>
-  <p class="figexpl">The update ran inside an explicit transaction using <code>SELECT ... FOR UPDATE</code> on the product row. Since no sale context variables were set, <code>trg_products_au</code> saw the stock increase, classified it as <code>restock</code> with <code>reference_type = 'manual'</code> and inserted the audit row into <code>pos_analytics_logs_db</code> in the same commit. The new stock of 20 is above the minimum alert of 10.</p>
-</div>
+<figure>
+  <img src="assets/screenshots/09-product-edit.png" alt="Product form">
+  <figcaption>Figure 4.18: The product form with the opening stock field.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/15-low-stock-cleared.png" alt="Low stock dashboard after restock">
-    <figcaption><span class="fig-no">Figure 4.30</span>: Low-stock page after the restock. No active product is at or below its threshold, so the page shows its empty state.</figcaption>
-  </figure>
-  <p class="figexpl">This confirms the alert list is calculated from <code>vw_low_stock</code> on every request rather than stored as a flag that could become stale. If a later sale brings an item back down to its minimum, it will show up on this page again automatically.</p>
-</div>
+<h3>Suppliers</h3>
+<p>
+The supplier pages manage the list of companies. Every product row keeps a
+<code>supplier_id</code> foreign key, so the low stock page can show the supplier to call
+for a reorder.
+</p>
 
-<h2 id="s4-8">4.8 Sales reports, archival and audit views</h2>
-<p><code>reports/sales.php</code> combines the views and a few aggregate queries for managers and admins. The summary cards and daily table get their transaction totals from <code>vw_daily_sales</code>, while item counts and profit are computed separately from <code>transaction_items</code> joined to <code>transactions</code> and <code>products</code>. Profit uses <code>unit_price - cost_price</code> with the current cost price, which is an approximation we mention in the limitations. Top sellers come from <code>vw_top_selling_products</code>. The archive form calls <code>sp_archive_daily_sales(date)</code>. The procedure recalculates the chosen date from completed transactions and inserts or updates one row in <code>pos_analytics_logs_db.daily_sales_archival</code>. It uses separate queries for transaction totals and line-item totals so rows do not get double-counted by a join.</p>
+<figure>
+  <img src="assets/screenshots/10-suppliers.png" alt="Suppliers page">
+  <figcaption>Figure 4.19: The supplier list.</figcaption>
+</figure>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/24-sales-report-top.png" alt="Sales report KPI cards and chart">
-    <figcaption><span class="fig-no">Figure 4.31</span>: Top of the Sales &amp; revenue page with KPI cards, a small daily revenue chart, period buttons and date range inputs.</figcaption>
-  </figure>
-  <p class="figexpl">The page accepts a start and end date, validates them and queries the data for that range. The KPI cards show revenue, completed transactions, items sold and average sale. All values come from <code>transactions</code> and <code>vw_daily_sales</code>, so the report always agrees with the sales actually stored.</p>
-</div>
+<h3>Low stock list</h3>
+<p>
+The low stock page joins the products with the suppliers and keeps the rows where the
+stock is at or below the alert level. It also shows the supplier phone and email so the
+manager can place a reorder from the same page.
+</p>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/25-sales-report-mid.png" alt="Daily breakdown, top sellers and archive form">
-    <figcaption><span class="fig-no">Figure 4.32</span>: Daily breakdown for 18 Dec 2026: 3 transactions, 7 items sold, gross 210.00, net 210.00, profit 82.00 and 39.0% margin, followed by the top 5 products and the archive form.</figcaption>
-  </figure>
-  <p class="figexpl">The daily row combines header totals from <code>vw_daily_sales</code> with item count and profit from a second query. We did this on purpose to avoid joining a transaction header to its line items and multiplying the header amounts. The top-sellers table is the result of <code>vw_top_selling_products</code>. The archive box explains that re-archiving a date updates the existing row using <code>sales_date</code> as a unique key.</p>
-</div>
+<pre><code>$items = db_rows(
+    'SELECT p.id, p.sku, p.name, p.stock_qty, p.min_stock_alert,
+            s.company_name AS supplier_name, s.phone AS supplier_phone,
+            s.email AS supplier_email
+       FROM products p
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+      WHERE p.is_active = 1 AND p.stock_qty &lt;= p.min_stock_alert
+      ORDER BY p.stock_qty ASC, p.name ASC'
+);</code></pre>
 
-<div class="figure-embed">
-  <figure>
-    <img src="assets/screenshots/26-sales-report-bottom.png" alt="Archived daily summaries table">
-    <figcaption><span class="fig-no">Figure 4.33</span>: Archived daily summaries after Bashar Islam (manager) pressed “Archive / refresh day”. There is one row for 18 Dec 2026 with 3 transactions, 7 items, net sales 210.00, profit 82.00 and the archive timestamp.</figcaption>
-  </figure>
-  <p class="figexpl">The manager's action called <code>sp_archive_daily_sales(CURDATE())</code>. Inside, one query gets the transaction totals and another gets item counts and profit. Then <code>INSERT ... ON DUPLICATE KEY UPDATE</code> writes the summary into the analytics schema. The page reads <code>daily_sales_archival</code> through <code>db_logs()</code> to show the table, giving managers a saved summary that does not change if operational data is edited later.</p>
-</div>
+<figure>
+  <img src="assets/screenshots/11-low-stock.png" alt="Low stock list">
+  <figcaption>Figure 4.20: The low stock list with the supplier details for each short product.</figcaption>
+</figure>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-05-vw-daily-sales.png" alt="SQL query on vw_daily_sales">
-    <figcaption><span class="fig-no">Figure 4.34</span>: SQL result of <code>vw_daily_sales</code>: one completed day, 3 transactions, gross sales 210.00, zero discount and net sales 210.00.</figcaption>
-  </figure>
-  <p class="figexpl">The view groups completed transactions by date and calculates gross, discount and net amounts from the transaction header columns. It ignores rows that are not <code>completed</code>. The values match the three rows we saw in Figure 4.20.</p>
-</div>
+<h3>Restocking</h3>
+<p>
+The restock page adjusts the stock of one product. The manager chooses a product, a
+direction (stock in or stock out) and a quantity. The code reads the current stock,
+computes the new value and refuses to go below zero. Then it updates the product and
+writes one audit row with the before and after values.
+</p>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-06-vw-top-sellers.png" alt="SQL query on vw_top_selling_products">
-    <figcaption><span class="fig-no">Figure 4.35</span>: SQL result of <code>vw_top_selling_products</code>: Mineral Water 500ml (4 units, 80.00), Chocolate Bar (2 units, 80.00) and Potato Chips 90g (1 unit, 50.00).</figcaption>
-  </figure>
-  <p class="figexpl">The view joins completed transaction lines to products, groups by product and ranks the top five by units sold. Revenue is summed from the generated <code>line_total</code> column, so it always equals quantity × unit price for each sale line. The result includes all three sales: the seed transaction, the POS sale and the confirmed kiosk order.</p>
-</div>
+<pre><code>$before = (int)$product['stock_qty'];
+$after = $before + $delta;
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-08-daily-archival.png" alt="SQL query on daily_sales_archival">
-    <figcaption><span class="fig-no">Figure 4.36</span>: SQL result of <code>pos_analytics_logs_db.daily_sales_archival</code> after the archive action: 3 transactions, 7 items sold, net 210.00 and profit 82.00 for 18 Dec 2026.</figcaption>
-  </figure>
-  <p class="figexpl">This is the actual stored row written by <code>sp_archive_daily_sales</code>. Because <code>sales_date</code> is unique, running the archive again for the same date updates that row instead of adding a duplicate. The profit figure uses the current product cost price, as mentioned above.</p>
-</div>
+if ($after &lt; 0) {
+    flash('error', 'Cannot remove ' . $qty . ' units of "' . $product['name']
+        . '": only ' . $before . ' in stock.');
+    redirect('inventory/restock.php?product_id=' . $productId . '&amp;mode=out');
+}
 
-<div class="figure-embed">
-  <figure class="tall">
-    <img src="assets/screenshots/27-stock-audit.png" alt="Stock audit log viewer">
-    <figcaption><span class="fig-no">Figure 4.37</span>: Stock audit log page showing 7 movements: two seed sale lines, the restock from 7 to 20, two POS sale lines and two kiosk sale lines, with type, change, stock before and after, reference and time.</figcaption>
-  </figure>
-  <p class="figexpl"><code>logs/stock_audit.php</code> reads <code>pos_analytics_logs_db.stock_audit_logs</code> and lets the manager filter by product, change type, source or date. Every row in this table was inserted automatically by <code>trg_products_au</code>; this page only reads it. The reference column shows <code>sale #1</code>, <code>sale #2</code> and <code>sale #3</code> for the sale lines and <code>manual</code> for the restock, so we can trace each stock change back to its transaction.</p>
-</div>
+db_query('UPDATE products SET stock_qty = ' . $after . ' WHERE id = ' . $productId);
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-07-stock-audit.png" alt="SQL query on stock_audit_logs">
-    <figcaption><span class="fig-no">Figure 4.38</span>: SQL result of <code>stock_audit_logs</code> showing each row's product snapshot, change type, signed change, stock before and after, and logical reference.</figcaption>
-  </figure>
-  <p class="figexpl">The query lists all 7 rows ordered by id. Row 3 is the restock increase of 13 (7 to 20, reference <code>manual</code>), and the rows before and after it are sale deductions linked by <code>reference_id</code> to transaction ids 1, 2 and 3. Because the table stores <code>product_name_snapshot</code> and has no foreign key, the history still makes sense if a product is renamed or deleted later.</p>
-</div>
+db_query(
+    "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+        (product_id, product_name_snapshot, change_type, quantity_change,
+         stock_before, stock_after, reference_type, reference_id, notes)
+     VALUES ("
+    . $productId . ', ' . db_escape($product['name']) . ", '"
+    . ($mode === 'in' ? 'restock' : 'manual_adjustment') . "', "
+    . $delta . ', ' . $before . ', ' . $after . ", 'product', "
+    . $productId . ', ' . db_escape($mode === 'in' ? 'Stock received from supplier' : 'Manual stock adjustment') . ')'
+);</code></pre>
 
-<h2 id="s4-9">4.9 Data integrity: triggers, views and cross-database atomicity</h2>
-<p>Most of our business rules are enforced by the database, so every path that changes stock has to follow them, including the kiosk API, the POS page, the confirmation page and direct SQL. The main stock triggers are shown below.</p>
+<figure>
+  <img src="assets/screenshots/12-restock-form.png" alt="Restock form">
+  <figcaption>Figure 4.21: The restock form with a product preselected.</figcaption>
+</figure>
 
-<div class="listing-title">Listing 4.6 - Stock validation, deduction and audit triggers (<code>sql/pos_store_db.sql</code>, slightly shortened)</div>
-<pre><code>CREATE TRIGGER trg_transaction_items_bi
-BEFORE INSERT ON transaction_items
-FOR EACH ROW
-BEGIN
-  DECLARE v_stock INT DEFAULT 0;
-  IF NEW.quantity &lt;= 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quantity must be positive.';
-  END IF;
-  SELECT stock_qty INTO v_stock FROM products WHERE id = NEW.product_id;
-  IF v_stock IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Product does not exist.';
-  END IF;
-  IF v_stock &lt; NEW.quantity THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient stock for this item.';
-  END IF;
-END //
+<figure>
+  <img src="assets/screenshots/13-restock-done.png" alt="Restock done">
+  <figcaption>Figure 4.22: After the restock the new stock level is shown and the audit log has a new row.</figcaption>
+</figure>
 
-CREATE TRIGGER trg_transaction_items_ai
-AFTER INSERT ON transaction_items
-FOR EACH ROW
-BEGIN
-  SET @pos_ctx_type = 'sale';
-  SET @pos_ctx_id   = NEW.transaction_id;
-  UPDATE products SET stock_qty = stock_qty - NEW.quantity WHERE id = NEW.product_id;
-  SET @pos_ctx_type = NULL;
-  SET @pos_ctx_id   = NULL;
-END //
+<figure>
+  <img src="assets/screenshots/14-low-stock-cleared.png" alt="Low stock cleared">
+  <figcaption>Figure 4.23: The low stock list after the restock no longer shows Potato Chips.</figcaption>
+</figure>
 
-CREATE TRIGGER trg_products_au
-AFTER UPDATE ON products
-FOR EACH ROW
-BEGIN
-  DECLARE v_change_type VARCHAR(20);
-  IF NEW.stock_qty &lt;&gt; OLD.stock_qty THEN
-    SET v_change_type = CASE
-      WHEN @pos_ctx_type = 'sale' THEN 'sale'
-      WHEN @pos_ctx_type = 'void' THEN 'void'
-      WHEN NEW.stock_qty &gt; OLD.stock_qty THEN 'restock'
-      ELSE 'manual_adjustment'
-    END;
-    INSERT INTO pos_analytics_logs_db.stock_audit_logs
-      (product_id, product_name_snapshot, change_type, quantity_change,
-       stock_before, stock_after, reference_type, reference_id)
-    VALUES
-      (NEW.id, NEW.name, v_change_type, NEW.stock_qty - OLD.stock_qty,
-       OLD.stock_qty, NEW.stock_qty,
-       CASE WHEN @pos_ctx_type IS NULL THEN 'manual' ELSE @pos_ctx_type END,
-       @pos_ctx_id);
-  END IF;
-END //</code></pre>
+<h2>4.8 Reports and daily sales archive</h2>
+<p>
+The sales report is for managers and admins only. It is built from four queries and one
+archive action. Every total is computed in the <code>SELECT</code> with
+<code>COUNT</code> and <code>SUM</code> over the completed transactions and their lines.
+</p>
 
-<p>When a sale line is inserted, <code>trg_transaction_items_bi</code> first checks that the quantity is positive, the product exists and there is enough stock. If all checks pass, <code>trg_transaction_items_ai</code> sets the session variables <code>@pos_ctx_type</code> and <code>@pos_ctx_id</code>, reduces <code>products.stock_qty</code> and resets the variables. That update fires <code>trg_products_au</code>, which sees the sale context and records the change as <code>sale</code> with the transaction id as reference. Deleting a sale line would use the <code>void</code> context to restore stock. A manager restock or edit on the product form has no context variables set, so the same trigger classifies it as <code>restock</code> or <code>manual_adjustment</code>. Since all of this runs in the caller's transaction, a rollback removes both the stock update and the audit row.</p>
+<figure>
+  <img src="assets/screenshots/23-sales-report-top.png" alt="Sales report top">
+  <figcaption>Figure 4.24: The top of the sales report with the summary cards for net sales, gross sales, items sold and profit.</figcaption>
+</figure>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-10-innodb-check.png" alt="SQL check that both schemas use InnoDB">
-    <figcaption><span class="fig-no">Figure 4.39</span>: SQL check of <code>information_schema.TABLES</code>: <code>pos_store_db</code> has 9 base tables and <code>pos_analytics_logs_db</code> has 3, and all 12 use InnoDB.</figcaption>
-  </figure>
-  <p class="figexpl">The query counts base tables per schema and adds up the rows whose engine is InnoDB. InnoDB is required here because the audit insert into the analytics schema has to be part of the same transaction as the sale. A non-transactional engine such as MyISAM would break that guarantee. Our auth test suite also checks the same property.</p>
-</div>
+<h3>Daily sales totals</h3>
+<p>
+The daily table groups the completed sales by date. The discount and the totals are
+added per group, so the manager can see one row per day inside the selected range.
+</p>
 
-<div class="figure-embed sql-fig">
-  <figure>
-    <img src="assets/screenshots/sql-11-trigger-reject-stock.png" alt="Trigger rejecting an oversized sale line">
-    <figcaption><span class="fig-no">Figure 4.40</span>: A direct SQL insert of 9,999 units of Potato Chips into <code>transaction_items</code> is rejected with “Insufficient stock for this item.”</figcaption>
-  </figure>
-  <p class="figexpl">Even when we skip the application and type SQL by hand in phpMyAdmin, the <code>BEFORE INSERT</code> trigger stops a sale line that asks for more stock than exists. The error is raised before any row is written, so no transaction item is added, no stock is reduced and no audit row appears. This was our clearest check that the stock rule is enforced by the database itself and not just by the web pages.</p>
-</div>
+<pre><code>$dailyRows = db_rows(
+    "SELECT DATE(t.trans_date) AS sales_date,
+            COUNT(*) AS total_transactions,
+            SUM(t.subtotal) AS gross_sales,
+            SUM(t.discount_amount) AS total_discount,
+            SUM(t.total_amount) AS net_sales
+       FROM transactions t
+      WHERE t.status = 'completed'
+        AND DATE(t.trans_date) BETWEEN " . db_escape($from) . ' AND ' . db_escape($to) . "
+      GROUP BY DATE(t.trans_date)
+      ORDER BY sales_date DESC"
+);</code></pre>
 
+<h3>Profit and best sellers</h3>
+<p>
+Profit is the selling price minus the cost price, multiplied by the quantity sold. The
+cost price is the current one from the products table, which is a simplification the
+report notes on the page itself. The best sellers list sums the units per product and
+keeps the top five.
+</p>
 
-<h2 id="s4-10">4.10 Testing and verification</h2>
-<p>We wrote three automated test scripts and also did the browser-driven demo that produced the screenshots in this report.</p>
-<div class="table-caption">Table 4.1 - Test suites and latest results</div>
+<pre><code>$itemTotals = db_row(
+    "SELECT COALESCE(SUM(ti.quantity), 0) AS items_sold,
+            COALESCE(SUM((ti.unit_price - p.cost_price) * ti.quantity), 0) AS profit
+       FROM transaction_items ti
+       JOIN transactions t ON t.id = ti.transaction_id
+       JOIN products p     ON p.id = ti.product_id
+      WHERE t.status = 'completed'
+        AND DATE(t.trans_date) BETWEEN " . db_escape($from) . ' AND ' . db_escape($to)
+);
+
+$topSellers = db_rows(
+    'SELECT p.id, p.sku, p.name,
+            SUM(ti.quantity) AS units_sold,
+            SUM(ti.quantity * ti.unit_price) AS revenue
+       FROM transaction_items ti
+       JOIN products p     ON p.id = ti.product_id
+       JOIN transactions t ON t.id = ti.transaction_id
+      WHERE t.status = \'completed\'
+      GROUP BY p.id, p.sku, p.name
+      ORDER BY units_sold DESC
+      LIMIT 5'
+);</code></pre>
+
+<figure>
+  <img src="assets/screenshots/24-sales-report-mid.png" alt="Sales report middle">
+  <figcaption>Figure 4.25: The middle of the report with the daily totals table and the revenue trend.</figcaption>
+</figure>
+
+<h3>The end of day archive</h3>
+<p>
+The archive button saves one summary row for a chosen day into
+<code>daily_sales_archival</code> in the logs database. Because
+<code>sales_date</code> is unique, archiving the same day twice updates the existing row
+instead of adding a second one. The archive is a normal PHP query followed by an
+<code>INSERT</code> or <code>UPDATE</code>, not a stored procedure.
+</p>
+
+<pre><code>$existing = db_row(
+    'SELECT id FROM daily_sales_archival WHERE sales_date = ' . db_escape($archiveDate) . ' LIMIT 1',
+    'logs'
+);
+
+if ($existing !== null) {
+    db_query(
+        'UPDATE daily_sales_archival
+            SET total_transactions = ' . $row['total_transactions'] . ',
+                total_items_sold = ' . $row['total_items_sold'] . ',
+                gross_sales = ' . $row['gross_sales'] . ',
+                total_discount = ' . $row['total_discount'] . ',
+                net_sales = ' . $row['net_sales'] . ',
+                total_profit = ' . $row['total_profit'] . ',
+                archived_at = NOW()
+          WHERE id = ' . (int)$existing['id'],
+        'logs'
+    );
+} else {
+    db_query(
+        'INSERT INTO daily_sales_archival
+            (sales_date, total_transactions, total_items_sold, gross_sales,
+             total_discount, net_sales, total_profit)
+         VALUES (' . db_escape($archiveDate) . ', '
+        . $row['total_transactions'] . ', '
+        . $row['total_items_sold'] . ', '
+        . $row['gross_sales'] . ', '
+        . $row['total_discount'] . ', '
+        . $row['net_sales'] . ', '
+        . $row['total_profit'] . ')',
+        'logs'
+    );
+}</code></pre>
+
+<figure>
+  <img src="assets/screenshots/25-sales-report-bottom.png" alt="Sales report bottom">
+  <figcaption>Figure 4.26: The bottom of the report with the saved daily summaries and the archive control.</figcaption>
+</figure>
+
+<h2>4.9 Log viewers</h2>
+<p>
+Two log pages read the analytics database. The stock audit page shows every stock
+movement with the product, the change type, the quantity change and the stock before and
+after. It also summarises the filtered rows with <code>SUM</code> and a small
+<code>CASE WHEN</code> inside the <code>SELECT</code>.
+</p>
+
+<pre><code>$summary = db_row(
+    "SELECT COUNT(*) AS matching_events,
+            COALESCE(SUM(CASE WHEN quantity_change &gt; 0 THEN quantity_change ELSE 0 END), 0) AS units_added,
+            COALESCE(SUM(CASE WHEN quantity_change &lt; 0 THEN -quantity_change ELSE 0 END), 0) AS units_removed,
+            COUNT(DISTINCT product_id) AS distinct_products
+       FROM stock_audit_logs{$whereSql}",
+    'logs'
+);
+
+$rows = db_rows(
+    "SELECT id, product_id, product_name_snapshot, change_type, quantity_change,
+            stock_before, stock_after, reference_type, reference_id, notes, created_at
+       FROM stock_audit_logs{$whereSql}
+    ORDER BY created_at DESC, id DESC
+      LIMIT {$perPage} OFFSET {$offset}",
+    'logs'
+);</code></pre>
+
+<figure>
+  <img src="assets/screenshots/26-stock-audit.png" alt="Stock audit log">
+  <figcaption>Figure 4.27: The stock audit log viewer with the summary cards and the row list.</figcaption>
+</figure>
+
+<p>
+The login log page works the same way for <code>user_login_logs</code>. It counts the
+successful logins, failed attempts and sign outs for the chosen period and shows the
+rows with the username, IP address and user agent.
+</p>
+
+<figure>
+  <img src="assets/screenshots/27-login-logs.png" alt="Login log">
+  <figcaption>Figure 4.28: The login log viewer.</figcaption>
+</figure>
+
+<h2>4.10 SQL queries used in the project</h2>
+<p>
+This section collects the queries that were run directly in phpMyAdmin against the
+imported databases. They are the same queries the PHP pages use, so the screenshots show
+that the data behind each page is correct. Every screenshot below was taken after the
+demo run described in Appendix C.
+</p>
+
+<h3>Low stock products</h3>
+<p>
+The low stock query joins products with suppliers and keeps only the rows where the
+stock has reached the alert level. In the screenshot the result is a single row,
+Potato Chips 90g with 7 units left against an alert level of 10.
+</p>
+
+<pre><code>SELECT p.id, p.name, p.stock_qty, p.min_stock_alert, s.company_name, s.phone
+  FROM pos_store_db.products p
+  JOIN pos_store_db.suppliers s ON s.id = p.supplier_id
+ WHERE p.is_active = 1 AND p.stock_qty &lt;= p.min_stock_alert
+ ORDER BY p.stock_qty;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-01-low-stock.png" alt="Low stock query result">
+  <figcaption>Figure 4.29: The low stock query returning Potato Chips 90g with 7 units and its supplier.</figcaption>
+</figure>
+
+<h3>Orders waiting at the counter</h3>
+<p>
+This query groups the kiosk orders that have the status <code>submitted</code>. The
+count of item lines and the sum of the quantities come from
+<code>kiosk_order_items</code>. The alias <code>line_count</code> is used because
+<code>LINES</code> is a reserved word in MariaDB.
+</p>
+
+<pre><code>SELECT ko.order_no, ko.status, COUNT(koi.id) AS line_count,
+       SUM(koi.quantity) AS units, ko.total_amount
+  FROM pos_store_db.kiosk_orders ko
+  JOIN pos_store_db.kiosk_order_items koi ON koi.order_id = ko.id
+ WHERE ko.status = 'submitted'
+ GROUP BY ko.id, ko.order_no, ko.status, ko.total_amount;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-02-pending-orders.png" alt="Pending orders query">
+  <figcaption>Figure 4.30: Order K-000002 is waiting at the counter with 2 lines and 4 units for 225.00.</figcaption>
+</figure>
+
+<h3>Public kiosk catalog</h3>
+<p>
+The catalog query is the same one used by <code>kiosk.php</code>. It selects only the
+id, sku, name, price and category name, and it filters out inactive products and
+products with no stock. There is no cost price and no supplier column in the
+<code>SELECT</code> list.
+</p>
+
+<pre><code>SELECT p.id, p.sku, p.name, p.price, c.name AS category
+  FROM pos_store_db.products p
+  JOIN pos_store_db.categories c ON c.id = p.category_id
+ WHERE p.is_active = 1 AND p.stock_qty &gt; 0
+ ORDER BY p.name LIMIT 8;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-03-kiosk-catalog.png" alt="Kiosk catalog query">
+  <figcaption>Figure 4.31: The public catalog columns, ordered by name.</figcaption>
+</figure>
+
+<h3>Completed sales</h3>
+<p>
+The sales list joins each transaction with the cashier and the kiosk order, if there was
+one. A <code>NULL</code> kiosk order number means the sale was made directly at the POS
+terminal.
+</p>
+
+<pre><code>SELECT t.trans_no, u.full_name AS cashier, t.payment_method,
+       t.total_amount, t.trans_date, ko.order_no
+  FROM pos_store_db.transactions t
+  JOIN pos_store_db.users u ON u.id = t.cashier_id
+  LEFT JOIN pos_store_db.kiosk_orders ko ON ko.id = t.kiosk_order_id
+ WHERE t.status = 'completed'
+ ORDER BY t.id;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-04-transactions.png" alt="Transactions query">
+  <figcaption>Figure 4.32: The completed sales, with the kiosk order number filled in only for the kiosk sale.</figcaption>
+</figure>
+
+<h3>Daily sales totals</h3>
+<p>
+The report groups the completed sales by date and adds up the subtotal, the discount and
+the total. <code>COUNT</code> gives the number of sales in the day.
+</p>
+
+<pre><code>SELECT DATE(t.trans_date) AS sales_date,
+       COUNT(*) AS total_transactions,
+       SUM(t.subtotal) AS gross_sales,
+       SUM(t.discount_amount) AS total_discount,
+       SUM(t.total_amount) AS net_sales
+  FROM pos_store_db.transactions t
+ WHERE t.status = 'completed'
+ GROUP BY DATE(t.trans_date)
+ ORDER BY sales_date DESC;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-05-daily-sales.png" alt="Daily sales query">
+  <figcaption>Figure 4.33: The daily sales totals for the demo day.</figcaption>
+</figure>
+
+<h3>Best selling products</h3>
+<p>
+The best seller query sums the units sold per product and orders the result from the
+highest. The revenue column multiplies the quantity by the unit price inside the
+<code>SELECT</code>, because the line total is not stored as a column.
+</p>
+
+<pre><code>SELECT p.name, SUM(ti.quantity) AS units, SUM(ti.quantity * ti.unit_price) AS sales
+  FROM pos_store_db.transaction_items ti
+  JOIN pos_store_db.products p ON p.id = ti.product_id
+ GROUP BY p.id, p.name
+ ORDER BY units DESC LIMIT 5;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-06-top-sellers.png" alt="Top sellers query">
+  <figcaption>Figure 4.34: The best sellers, led by Mineral Water 500ml with 4 units.</figcaption>
+</figure>
+
+<h3>Stock audit log</h3>
+<p>
+The audit query reads the log database. Each row keeps the product name as it was at the
+time of the change, so the log still reads correctly even if the product is renamed
+later.
+</p>
+
+<pre><code>SELECT product_name_snapshot, change_type, quantity_change,
+       stock_before, stock_after, reference_type, reference_id, created_at
+  FROM pos_analytics_logs_db.stock_audit_logs
+ ORDER BY id;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-07-stock-audit.png" alt="Stock audit query">
+  <figcaption>Figure 4.35: The audit rows written by the sales and the restock.</figcaption>
+</figure>
+
+<h3>Saved daily summary</h3>
+<p>
+The archive table holds one row per day. The row below was written by the archive button
+on the report page and matches the totals in Figure 4.33.
+</p>
+
+<pre><code>SELECT *
+  FROM pos_analytics_logs_db.daily_sales_archival;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-08-daily-archival.png" alt="Daily archival query">
+  <figcaption>Figure 4.36: The archived summary for 2026-12-18: 3 sales, 7 items, 210.00 net and 82.00 profit.</figcaption>
+</figure>
+
+<h3>Login log</h3>
+<p>
+Every login, failed login and logout is a row in <code>user_login_logs</code>. The demo
+run produced seven rows, including one <code>failed_login</code> from the wrong password
+test.
+</p>
+
+<pre><code>SELECT id, username, event_type, ip_address, event_at
+  FROM pos_analytics_logs_db.user_login_logs
+ ORDER BY id DESC LIMIT 12;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-09-login-logs.png" alt="Login log query">
+  <figcaption>Figure 4.37: The login log rows from the demo run.</figcaption>
+</figure>
+
+<h3>Table count per database</h3>
+<p>
+The system tables in <code>information_schema</code> can be read with an ordinary
+<code>SELECT</code>. This query confirms that the two databases hold nine and three base
+tables, and that every one of them uses InnoDB.
+</p>
+
+<pre><code>SELECT TABLE_SCHEMA, COUNT(*) AS base_tables, SUM(ENGINE = 'InnoDB') AS innodb_tables
+  FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA IN ('pos_store_db', 'pos_analytics_logs_db')
+   AND TABLE_TYPE = 'BASE TABLE'
+ GROUP BY TABLE_SCHEMA;</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-10-table-count.png" alt="Table count query">
+  <figcaption>Figure 4.38: Nine tables in the store database and three in the logs database, all InnoDB.</figcaption>
+</figure>
+
+<h3>Confirming that no views, triggers or procedures exist</h3>
+<p>
+The project was rewritten to use plain tables only. The query below counts the objects
+that were removed. All three counts are zero, which confirms that the schema contains
+nothing except tables.
+</p>
+
+<pre><code>SELECT 'views' AS object_type, COUNT(*) AS total
+  FROM information_schema.VIEWS
+ WHERE TABLE_SCHEMA IN ('pos_store_db', 'pos_analytics_logs_db')
+UNION ALL
+SELECT 'triggers', COUNT(*)
+  FROM information_schema.TRIGGERS
+ WHERE TRIGGER_SCHEMA IN ('pos_store_db', 'pos_analytics_logs_db')
+UNION ALL
+SELECT 'procedures', COUNT(*)
+  FROM information_schema.ROUTINES
+ WHERE ROUTINE_SCHEMA IN ('pos_store_db', 'pos_analytics_logs_db');</code></pre>
+
+<figure>
+  <img src="assets/screenshots/sql-11-no-views-triggers.png" alt="No views triggers procedures">
+  <figcaption>Figure 4.39: Zero views, zero triggers and zero procedures in both databases.</figcaption>
+</figure>
+
+<h2>4.11 Testing</h2>
+<p>
+Testing was done in two ways. The main flows were tested by hand in the browser, taking
+a screenshot at each important step, and the small helpers were tested with three PHP
+scripts that run from the command line. The scripts print one line per check and a final
+pass count.
+</p>
+
 <table>
-  <thead><tr><th style="width:27%">Suite</th><th style="width:13%">Result</th><th>What it checks</th></tr></thead>
+  <thead>
+    <tr><th style="width:32%">Test script</th><th style="width:16%">Checks</th><th>What it covers</th></tr>
+  </thead>
   <tbody>
-    <tr><td><code>tests/auth_db_tests.php</code></td><td><strong>26 passed, 0 failed</strong></td><td>Both schemas are reachable; every table uses InnoDB; native prepared statements are active; bound strings cannot break out of SQL; expected views, triggers and routines exist; <code>db_transaction()</code> commits, rolls back and rejects nesting; duplicate keys are handled; password hashing, session timeout, CSRF comparison, failed-login logging, deactivated accounts, lockout window and role predicates all work.</td></tr>
-    <tr><td><code>tests/http_security_tests.php</code></td><td><strong>10 passed, 0 failed</strong></td><td>Signed-out users are redirected; a wrong password creates no session; a POST without a valid CSRF token is rejected; the session cookie changes on login; a cashier gets 403 on inventory, reports and audit pages; database status is admin-only; logout removes access; a GET request cannot log out; unknown pages do not leak PHP errors or credentials.</td></tr>
-    <tr><td><code>tests/pos_flow_tests.php</code></td><td><strong>56 passed, 0 failed</strong> <span class="small">(recorded in <code>docs/TESTING_POS.md</code>)</span></td><td>Kiosk catalog visibility, anonymous session and cart API, ignoring tampered prices, empty-cart rejection, submit flow without stock change, queue visibility, confirmation through <code>sp_confirm_kiosk_order</code>, stock deduction and audit logging, direct POS sale and rollback behaviour.</td></tr>
-    <tr><td>Browser demo run</td><td><strong>Completed</strong></td><td>Kiosk submitted <code>K-000003</code>; Potato Chips restocked by +13; POS sale of 60.00 by card; kiosk order confirmed for 60.00 by mobile; day archived with 3 transactions, 210.00 net and 82.00 profit; audit and login logs checked in the UI and through SQL.</td></tr>
+    <tr><td><code>tests/auth_db_tests.php</code></td><td>41</td><td>Both connections, the twelve tables, escaping, password hashing and login, role checks, the log rows.</td></tr>
+    <tr><td><code>tests/http_security_tests.php</code></td><td>8</td><td>Pages refuse a signed-out visitor, a cashier cannot open a manager page, the kiosk endpoint rejects a bad action.</td></tr>
+    <tr><td><code>tests/pos_flow_tests.php</code></td><td>55</td><td>Kiosk cart add, update, remove, submit; stock unchanged by the cart; counter confirmation; stock deduction and audit rows; POS sale.</td></tr>
   </tbody>
 </table>
-<p class="small">The flow test creates real sales, so we re-imported <code>sql/seed_data.sql</code> before taking the screenshots. The screenshots match that fresh import plus the demo steps listed in Appendix C.</p>
 
-<h2 id="s4-11">4.11 Security measures and limitations</h2>
-<h3>Security measures</h3>
-<ul class="checklist">
-  <li><strong>Passwords:</strong> stored with <code>password_hash()</code> and checked with <code>password_verify()</code>, with automatic rehashing if PHP's default cost changes. Real database credentials stay in the untracked <code>config/config.php</code>.</li>
-  <li><strong>SQL injection:</strong> all queries with user input use PDO prepared statements with native prepares turned on. We do not paste user values into SQL strings.</li>
-  <li><strong>Output escaping:</strong> dynamic HTML is printed through <code>e()</code> (<code>htmlspecialchars</code>), and JSON responses use the right content type and encoding. The kiosk never receives supplier or cost data.</li>
-  <li><strong>CSRF:</strong> every state-changing POST (login, admin forms, inventory edits, restock, POS checkout, kiosk actions, confirmation and archive) requires a per-session token checked with <code>hash_equals()</code>. The kiosk accepts the token in the body or in the <code>X-CSRF-Token</code> header for fetch calls.</li>
-  <li><strong>Sessions:</strong> cookies are HttpOnly, the session id changes on login and logout, and idle and absolute timeout checks run on protected requests. A user-agent hash is stored in the session.</li>
-  <li><strong>Brute force:</strong> failed logins are recorded per username and IP, and too many failures in the configured window lock that pair for a while.</li>
-  <li><strong>Roles:</strong> server-side guards run on every page and endpoint. Cashiers cannot open inventory, reports, logs or admin pages, and managers cannot open admin pages.</li>
-  <li><strong>Business rules:</strong> prices come from the database, browsers send only ids and quantities, stock only changes through triggers, and <code>SELECT ... FOR UPDATE</code> plus status checks prevent two cashiers confirming the same kiosk order.</li>
-  <li><strong>Errors:</strong> database exceptions are caught and shown as a generic message. Detailed errors are not printed to the browser, so credentials and DSNs are not exposed.</li>
-</ul>
+<p>
+All three scripts pass. The database checks were run against the freshly imported schema,
+so the counts in the tests match the seed data.
+</p>
 
-<h3>Limitations and possible improvements</h3>
-<ul>
-  <li><strong>Profit uses the current cost price.</strong> Reports and the archive calculate profit as <code>(unit_price - current cost_price) × quantity</code>. A real shop would save the cost at sale time, for example with a <code>unit_cost</code> column on <code>transaction_items</code>, so later cost changes do not change old profit figures.</li>
-  <li><strong>No payment gateway.</strong> Payment method is stored as cash, card or mobile, but no external card or mobile-money service is connected. Confirming an order simply marks the sale as completed.</li>
-  <li><strong>Archive is manual.</strong> The manager has to press the archive button. It could be scheduled with a task scheduler later.</li>
-  <li><strong>Kiosk does not show order status.</strong> This was intentional in our agreed flow: the customer takes the order number to the cashier. The kiosk therefore cannot show “ready” or “paid”.</li>
-  <li><strong>Single store and single server.</strong> We designed this for one store on one MariaDB instance. Multiple branches would need branch ids and probably a separate reporting server.</li>
-</ul>
+<table>
+  <thead>
+    <tr><th style="width:44%">Test case</th><th style="width:26%">Expected result</th><th>Result</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Add a product to the kiosk cart</td><td>Cart line added, stock unchanged</td><td>Pass</td></tr>
+    <tr><td>Add more than the stock allows</td><td>Message with the available quantity, cart unchanged</td><td>Pass</td></tr>
+    <tr><td>Submit the kiosk cart</td><td>Order becomes submitted, stock still unchanged</td><td>Pass</td></tr>
+    <tr><td>Confirm the order at the counter</td><td>Sale created, stock reduced, audit rows written, order confirmed</td><td>Pass</td></tr>
+    <tr><td>Confirm the same order twice</td><td>Second attempt refused, no second sale</td><td>Pass</td></tr>
+    <tr><td>Cancel a waiting order</td><td>Order cancelled, stock unchanged</td><td>Pass</td></tr>
+    <tr><td>Direct POS sale</td><td>Sale created with no kiosk order, stock reduced</td><td>Pass</td></tr>
+    <tr><td>Restock a product</td><td>Stock increased, one audit row added</td><td>Pass</td></tr>
+    <tr><td>Remove more stock than exists</td><td>Refused with the current quantity</td><td>Pass</td></tr>
+    <tr><td>Login with a wrong password</td><td>Error message, <code>failed_login</code> row written</td><td>Pass</td></tr>
+    <tr><td>Cashier opens the report page</td><td>HTTP 403 page</td><td>Pass</td></tr>
+    <tr><td>Archive the same day twice</td><td>Row updated, still one row for the day</td><td>Pass</td></tr>
+  </tbody>
+</table>
 
-<!-- ================================================================ SECTION 5 -->
-<h1 id="s5">5. Team Contributions, Conclusion and Future Work</h1>
-<p>We followed the module ownership shown on page 2 and on the cover. Fahim built the data layer and authentication foundation, Ariful built the kiosk, counter queue and POS terminal on top of the stored procedures, and Jubaer built the shared layout, inventory, reports and log pages and led the testing notes and documentation. We agreed on the shared table names, trigger behavior and function signatures before integrating. Everything shown in Section 4 was checked against the final combined application.</p>
+<p>
+The detailed steps are written in <code>docs/TESTING.md</code>,
+<code>docs/TESTING_AUTH.md</code> and <code>docs/TESTING_POS.md</code>. To run the
+scripts from the project folder:
+</p>
 
-<h2>5.1 What we achieved</h2>
-<ul>
-  <li><strong>Database design:</strong> two schemas on one MariaDB server, 12 InnoDB base tables, 10 foreign keys, 5 views, 4 triggers and 3 stored procedures, all imported and checked.</li>
-  <li><strong>Kiosk-to-counter flow:</strong> anonymous session and database-priced AJAX cart, order submission with a readable order number and no stock change, auto-refreshing cashier queue, live stock review and atomic confirmation.</li>
-  <li><strong>Direct POS:</strong> fast counter sales that use the same trigger-based stock deduction and audit path.</li>
-  <li><strong>Inventory management:</strong> products, suppliers, low-stock alerts and transactional restocking with automatic audit classification.</li>
-  <li><strong>Reports and logs:</strong> daily sales and profit report, top sellers, idempotent end-of-day archive, stock audit viewer and login activity viewer.</li>
-  <li><strong>Security:</strong> hashed passwords, prepared statements, CSRF protection, session hardening, login lockout and strict role checks, covered by the automated tests.</li>
-</ul>
+<pre><code>php tests/auth_db_tests.php
+php tests/http_security_tests.php
+php tests/pos_flow_tests.php</code></pre>
+
+<h2>4.12 Limitations</h2>
+<p>
+The project is deliberately limited to the topics covered by the lab manuals. The
+following limitations are known and accepted.
+</p>
+<ol>
+  <li>
+    <strong>No transactions.</strong> A sale writes several rows one after another. If
+    the browser is closed or the server stops in the middle of the loop, the sale could
+    be half written. The counter page re-checks the order status and deletes an old sale
+    for the same order before retrying, but a proper fix would need a transaction, which
+    is outside the course scope.
+  </li>
+  <li>
+    <strong>No prepared statements.</strong> Values are escaped with
+    <code>mysqli_real_escape_string()</code> and numbers are cast to integers. This is
+    the method taught in the lab. Prepared statements would be safer, but they are not
+    part of the syllabus.
+  </li>
+  <li>
+    <strong>No CSRF token.</strong> The forms do not carry a hidden token, so a page on
+    another site could submit a form for a signed-in user. A token would be a small
+    addition, but it is not covered in the lab.
+  </li>
+  <li>
+    <strong>No login lockout.</strong> A wrong password is logged but the account is not
+    locked. An attacker could keep guessing. The log makes the attempt visible, which
+    was judged enough for a lab project.
+  </li>
+  <li>
+    <strong>No session timeout.</strong> A signed-in session stays open until the user
+    signs out or closes the browser.
+  </li>
+  <li>
+    <strong>Profit uses the current cost price.</strong> The profit report multiplies the
+    quantity by the current cost price of the product, not the cost price at the time of
+    the sale. If a cost price changes, old profit figures change with it. The report
+    states this on the page.
+  </li>
+  <li>
+    <strong>No barcode scanner.</strong> The barcode column exists and can be searched,
+    but there is no scanner integration.
+  </li>
+  <li>
+    <strong>Single shop.</strong> There is no branch table, so the system describes one
+    shop only.
+  </li>
+</ol>
+
+<!-- ================= 5. CONCLUSION ================= -->
+<h1>5. Team Contributions, Conclusion and Future Work</h1>
+
+<h2>5.1 Contribution of each member</h2>
+<table>
+  <thead>
+    <tr><th style="width:24%">Member</th><th>Work done</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Fahim Ahmed</td>
+      <td>Designed the twelve tables and the two-database layout. Wrote
+      <code>includes/db.php</code>, <code>includes/auth.php</code> and
+      <code>includes/helpers.php</code>, the login and logout pages, the dashboard and the
+      two staff account pages. Wrote the setup and start scripts and the authentication
+      tests.</td>
+    </tr>
+    <tr>
+      <td>Ariful Anam Afridi</td>
+      <td>Wrote the kiosk page and the kiosk cart helpers, the kiosk AJAX endpoint and its
+      JavaScript, the counter queue with its auto refresh, the sale confirmation page and
+      the POS terminal. Wrote the POS flow tests.</td>
+    </tr>
+    <tr>
+      <td>Jubaer Alam</td>
+      <td>Wrote the inventory pages, the supplier pages, the low stock page and the
+      restock page. Wrote the sales report with the archive action and the two log
+      viewers. Built the shared layout, the stylesheet and the light and dark theme.
+      Prepared the test documents, the user guide and this report.</td>
+    </tr>
+  </tbody>
+</table>
 
 <h2>5.2 Conclusion</h2>
-<p>This project showed us how much can be kept reliable by putting the important rules in the database instead of spreading them across PHP pages. Triggers handle stock validation, deduction and auditing. Stored procedures handle kiosk submission, order confirmation and daily archival. Views expose only the data each part of the application needs, such as the kiosk catalog and the reorder list. Keeping live operations in one database and append-only logs in another made the schema easier to understand, while InnoDB on one server still let us commit both together. The final system meets the functional goals and the CSE311.6L constraints of using at least two databases and only HTML, CSS, PHP and JavaScript.</p>
+<p>
+The project produced a working inventory and point of sale system for a small shop. It
+uses two MySQL databases with twelve tables in total, and every page is written in plain
+PHP with HTML, CSS and JavaScript.
+</p>
+<p>
+The most important part of the design is the separation between a kiosk order and a sale.
+A customer can build a cart at the kiosk and send it to the counter, and the stock is not
+touched. Only when a cashier confirms the payment does the system create the sale, reduce
+the stock and write the audit rows. This rule was tested directly and is checked by the
+test script, so the shop can never lose stock to an abandoned cart.
+</p>
+<p>
+The second part is the audit trail. Every stock change is written to a second database
+with the old value, the new value and the reason, and every login attempt is written to a
+login log. A manager can therefore see who changed what and when, which a paper notebook
+could never show.
+</p>
+<p>
+The project also showed the value of staying inside the course scope. When the views,
+triggers and stored procedures were removed, the code became longer but much easier to
+follow: every step of a sale is a visible <code>INSERT</code>, <code>UPDATE</code> or
+<code>SELECT</code> in one PHP file. That makes the system easy to explain and easy to
+change.
+</p>
 
 <h2>5.3 Future work</h2>
 <ol>
-  <li>Save the cost price on each sale line and add proper discount or promotion support so profit history does not depend on current costs.</li>
-  <li>Add a void/refund screen that deletes or reverses a sale and lets <code>trg_transaction_items_ad</code> restore stock and record the audit row.</li>
-  <li>Connect a real payment provider and add print or queue support if the business needs it, plus a kiosk status screen if the flow changes.</li>
-  <li>Schedule <code>sp_archive_daily_sales</code> automatically and add week/month comparison charts to the sales report.</li>
-  <li>Add barcode scanner support and keyboard shortcuts on the POS page for busy counters.</li>
-  <li>Add backup and restore scripts and a simple automated browser test script.</li>
+  <li>Add database transactions so that a sale is all or nothing, and switch the queries
+      to prepared statements.</li>
+  <li>Add a CSRF token to every form and a short lockout after several wrong passwords.</li>
+  <li>Store the cost price inside each sale line, so old profit figures stay correct
+      after a price change.</li>
+  <li>Add a returns page that puts stock back and writes a <code>void</code> audit row.</li>
+  <li>Add a printable PDF receipt and a daily sales export to CSV.</li>
+  <li>Add barcode scanner support on the POS page.</li>
+  <li>Add a branch table so the same system can run in more than one shop.</li>
 </ol>
 
-<h2>5.4 Declaration</h2>
-<div class="declaration-box">
-  <p style="margin-bottom:8px;">We declare that the work reported here is our own, produced for CSE311.6L - Database Systems Laboratory. The application uses only HTML, CSS, PHP and JavaScript with no web framework, and uses two MariaDB databases on a single server with InnoDB tables, satisfying the assignment constraints. All screenshots in Section 4 were captured from the running application after importing the SQL files from <code>sql/</code> into a clean database.</p>
-  <div class="sig-row" style="margin-top:18px;">
-    <div class="sig">Fahim Ahmed — 2031482642</div>
-    <div class="sig">Ariful Anam Afridi — 2222859043</div>
-    <div class="sig">Jubaer Alam — 2321267642</div>
-  </div>
-</div>
-
-<!-- ================================================================ REFERENCES -->
-<h1 id="refs">References</h1>
-<ol class="small">
-  <li>Elmasri, R. and Navathe, S. B., <em>Fundamentals of Database Systems</em>, 7th ed., Pearson — relational design, Chen ER notation, triggers and stored procedures.</li>
-  <li>Silberschatz, A., Korth, H. F. and Sudarshan, S., <em>Database System Concepts</em>, 7th ed., McGraw-Hill — transactions, ACID properties, locking and isolation.</li>
-  <li>PHP Manual — PDO, Prepared Statements, Sessions, Password Hashing (<code>password_hash</code>, <code>password_verify</code>). <span class="small">https://www.php.net/manual/</span></li>
-  <li>MariaDB Knowledge Base — Triggers, Stored Procedures, <code>SELECT ... FOR UPDATE</code>, InnoDB and <code>INSERT ... ON DUPLICATE KEY UPDATE</code>. <span class="small">https://mariadb.com/kb/en/</span></li>
-  <li>OWASP Cheat Sheet Series — Password Storage, Session Management, Cross-Site Request Forgery Prevention, SQL Injection Prevention.</li>
-  <li>CSE311.6L lab manual and project notes, North South University, 2026 — assignment constraints, kiosk-to-counter flow and required report structure.</li>
+<!-- ================= REFERENCES ================= -->
+<h1>References</h1>
+<ol>
+  <li>CSE311L Database Systems Lab Manual, Labs 01 to 05 and Lab 10, Department of
+      Computer Science and Engineering, North South University.</li>
+  <li>CSE311L PHP Notes, Department of Computer Science and Engineering, North South
+      University.</li>
+  <li>PHP Manual, <em>MySQL Improved Extension</em>. Available at
+      <code>https://www.php.net/manual/en/book.mysqli.php</code>.</li>
+  <li>PHP Manual, <em>Password Hashing Functions</em>. Available at
+      <code>https://www.php.net/manual/en/book.password.php</code>.</li>
+  <li>MariaDB Knowledge Base, <em>SELECT</em>. Available at
+      <code>https://mariadb.com/kb/en/select/</code>.</li>
+  <li>MariaDB Knowledge Base, <em>GROUP BY</em>. Available at
+      <code>https://mariadb.com/kb/en/group-by/</code>.</li>
+  <li>Elmasri, R. and Navathe, S. B., <em>Fundamentals of Database Systems</em>, 7th
+      edition, Pearson, 2016. (Entity relationship model and normalisation.)</li>
+  <li>XAMPP documentation, Apache Friends. Available at
+      <code>https://www.apachefriends.org/</code>.</li>
 </ol>
 
-<!-- ================================================================ APPENDIX A -->
-<h1 id="appA">Appendix A - Database import</h1>
-<p>The project needs both databases on the same MariaDB server instance, and every table must use InnoDB. We import the SQL files in the order below so that the operational schema exists before the archival routine and seed data are loaded.</p>
+<!-- ================= APPENDIX A ================= -->
+<h1>Appendix A: Database Import Instructions</h1>
+<p>
+Both databases are created by the SQL files, so there is no need to create them by hand.
+The import order matters because the store database refers to the log database in the
+audit inserts.
+</p>
 
-<div class="listing-title">Listing A.1 - SQL import order</div>
+<h2>A.1 Import order</h2>
+<ol>
+  <li><code>sql/pos_analytics_logs_db.sql</code> &mdash; three log and report tables</li>
+  <li><code>sql/pos_store_db.sql</code> &mdash; nine operational tables</li>
+  <li><code>sql/seed_data.sql</code> &mdash; demo data</li>
+</ol>
+
+<h2>A.2 Import with phpMyAdmin</h2>
+<ol>
+  <li>Start Apache and MySQL from the XAMPP control panel.</li>
+  <li>Open <code>http://localhost/phpmyadmin</code>.</li>
+  <li>Use the <em>Import</em> tab three times, in the order above.</li>
+</ol>
+
+<h2>A.3 Import from the command line</h2>
 <pre><code>$mysql = "C:\Users\Fahim\scoop\apps\xampp\current\mysql\bin\mysql.exe"
+Get-Content -Raw sql\pos_analytics_logs_db.sql | &amp; $mysql -u root
+Get-Content -Raw sql\pos_store_db.sql          | &amp; $mysql -u root
+Get-Content -Raw sql\seed_data.sql             | &amp; $mysql -u root</code></pre>
 
-# 1) Analytics / logs schema (3 tables)
-# 2) Operational schema (9 tables, 5 views, 4 triggers, 2 procedures)
-# 3) Archival procedure (reads pos_store_db, lives in the analytics schema)
-# 4) Seed data
-Get-Content sql\pos_analytics_logs_db.sql -Raw | &amp; $mysql -u root
-Get-Content sql\pos_store_db.sql -Raw | &amp; $mysql -u root
-Get-Content sql\analytics_routines.sql -Raw | &amp; $mysql -u root
-Get-Content sql\seed_data.sql -Raw | &amp; $mysql -u root</code></pre>
+<h2>A.4 Configuration</h2>
+<p>
+Copy <code>config/config.example.php</code> to <code>config/config.php</code> and fill in
+the database host, port, user, password and the two database names. The real
+configuration file is listed in <code>.gitignore</code> and is never committed.
+</p>
 
-<p>The seed file creates three staff accounts: Imrul Kader (<code>admin</code>), Rakib Hossain (<code>cashier1</code>) and Bashar Islam (<code>manager1</code>), all with the test password <code>admin123</code>. It also adds 5 categories, 3 suppliers (Fresh Supply Co., Metro Distributors and City Wholesale), 15 products, one anonymous kiosk session with a building order (<code>K-000001</code>) and a submitted order (<code>K-000002</code>), and one completed sale <code>T-DEMO-0001</code> whose two lines have already deducted stock through the triggers. Potato Chips 90g starts below its minimum alert so that the low-stock page has something to show.</p>
-
-<div class="listing-title">Listing A.2 - Smoke-test queries after import</div>
-<pre><code>SELECT TABLE_SCHEMA, COUNT(*) AS base_tables, SUM(ENGINE = 'InnoDB') AS innodb_tables
-  FROM information_schema.TABLES
- WHERE TABLE_SCHEMA IN ('pos_store_db','pos_analytics_logs_db')
-   AND TABLE_TYPE = 'BASE TABLE'
- GROUP BY TABLE_SCHEMA;
-
-SELECT * FROM pos_store_db.vw_low_stock;
-SELECT * FROM pos_store_db.vw_kiosk_pending_orders;
-SELECT * FROM pos_store_db.vw_daily_sales;</code></pre>
-
-<!-- ================================================================ APPENDIX B -->
-<h1 id="appB">Appendix B - Project files</h1>
+<h2>A.5 Demo accounts</h2>
 <table>
-  <thead><tr><th style="width:34%">Path</th><th>Contents</th></tr></thead>
+  <thead>
+    <tr><th style="width:26%">Username</th><th style="width:24%">Role</th><th style="width:26%">Full name</th><th>Password</th></tr>
+  </thead>
   <tbody>
-    <tr><td><code>sql/pos_analytics_logs_db.sql</code></td><td>Analytics/logging schema: 3 separate append-only tables.</td></tr>
-    <tr><td><code>sql/pos_store_db.sql</code></td><td>Operational schema: 9 tables, 5 views, 4 triggers, <code>sp_submit_kiosk_order</code> and <code>sp_confirm_kiosk_order</code>.</td></tr>
-    <tr><td><code>sql/analytics_routines.sql</code></td><td><code>sp_archive_daily_sales</code> procedure in <code>pos_analytics_logs_db</code>.</td></tr>
-    <tr><td><code>sql/seed_data.sql</code></td><td>Staff accounts, categories, suppliers, 15 products, kiosk orders and one completed seed transaction.</td></tr>
-    <tr><td><code>sql/README.md</code></td><td>Import order and smoke test notes.</td></tr>
-    <tr><td><code>config/config.example.php</code></td><td>Example config file; copy to <code>config/config.php</code> and fill in the local database credentials.</td></tr>
-    <tr><td><code>includes/</code></td><td><code>bootstrap.php</code>, <code>helpers.php</code>, <code>db.php</code>, <code>auth.php</code>, <code>kiosk.php</code>, <code>layout/header.php</code> and <code>layout/footer.php</code>.</td></tr>
-    <tr><td><code>login.php</code>, <code>logout.php</code>, <code>index.php</code></td><td>Login/logout pages and the role-aware dashboard.</td></tr>
-    <tr><td><code>kiosk.php</code>, <code>kiosk_api.php</code></td><td>Public kiosk page and JSON cart/submit endpoint.</td></tr>
-    <tr><td><code>counter/queue.php</code>, <code>counter/process.php</code></td><td>Cashier kiosk queue (HTML and JSON) and confirmation/receipt page.</td></tr>
-    <tr><td><code>pos.php</code></td><td>Direct counter POS terminal.</td></tr>
-    <tr><td><code>inventory/</code></td><td>Products, product form, suppliers, supplier form, low-stock page and restock page.</td></tr>
-    <tr><td><code>reports/sales.php</code></td><td>Daily sales, profit, top sellers and end-of-day archive.</td></tr>
-    <tr><td><code>logs/stock_audit.php</code>, <code>logs/login_logs.php</code></td><td>Read-only stock audit and login log viewers.</td></tr>
-    <tr><td><code>admin/users.php</code>, <code>admin/user_edit.php</code>, <code>admin/db_status.php</code></td><td>Admin account management and two-schema health page.</td></tr>
-    <tr><td><code>assets/</code></td><td>JavaScript (<code>kiosk.js</code>, <code>queue.js</code>, <code>pos.js</code>, <code>app.js</code>, <code>theme.js</code>), CSS files, bundled fonts and theme styles.</td></tr>
-    <tr><td><code>tests/</code></td><td><code>auth_db_tests.php</code>, <code>http_security_tests.php</code> and <code>pos_flow_tests.php</code>.</td></tr>
-    <tr><td><code>erd/</code></td><td>Chen ERD source and rendered SVG/PNG, plus the relational schema diagram generator and output.</td></tr>
-    <tr><td><code>docs/</code></td><td>Architecture notes, user guide and testing documents.</td></tr>
-    <tr><td><code>report/</code></td><td>This report: HTML source, stylesheet, PDF, diagrams and screenshots.</td></tr>
+    <tr><td>admin</td><td>admin</td><td>Imrul Kader</td><td>admin123</td></tr>
+    <tr><td>cashier1</td><td>cashier</td><td>Rakib Hossain</td><td>admin123</td></tr>
+    <tr><td>manager1</td><td>manager</td><td>Bashar Islam</td><td>admin123</td></tr>
   </tbody>
 </table>
 
-<!-- ================================================================ APPENDIX C -->
-<h1 id="appC">Appendix C - Demo run data</h1>
-<p>The screenshots in Section 4 come from one demo run on a freshly imported seed database. The steps and the final state are listed below.</p>
+<h2>A.6 Checking the import</h2>
+<p>
+After the import, run the table count query from Figure 4.38. It should return
+<code>pos_store_db</code> with 9 tables and <code>pos_analytics_logs_db</code> with 3
+tables, all InnoDB. Then open <code>http://localhost/dbms-project-cse311l/</code> and
+sign in as <code>admin</code>.
+</p>
 
-<div class="table-caption">Table C.1 - Actions performed during the demo</div>
-<table>
-  <thead><tr><th style="width:7%">Step</th><th style="width:41%">Action</th><th>Result</th></tr></thead>
-  <tbody>
-    <tr><td>1</td><td>Kiosk adds Mineral Water 500ml × 1 and Chocolate Bar × 1, then presses “Send to Counter”.</td><td>Order <code>K-000003</code> created as <code>submitted</code>, total 60.00; stock unchanged (Water 118, Chocolate 60).</td></tr>
-    <tr><td>2</td><td>Manager views low-stock page and restocks Potato Chips 90g by +13 units.</td><td>Stock 7 → 20; audit row <code>restock</code> +13, reference <code>manual</code>; low-stock view becomes empty.</td></tr>
-    <tr><td>3</td><td>Cashier sells 1 Mineral Water and 1 Chocolate Bar at the POS terminal, paid by card.</td><td>Transaction <code>T-20261218-193816-2525</code>, total 60.00; Water 117, Chocolate 59; two audit rows.</td></tr>
-    <tr><td>4</td><td>Cashier opens the queue, processes <code>K-000003</code>, selects mobile payment and confirms.</td><td>Transaction <code>T-20261218-000003</code>, total 60.00; Water 116, Chocolate 58; kiosk order status <code>confirmed</code>; two audit rows.</td></tr>
-    <tr><td>5</td><td>Manager archives the current day from the sales report.</td><td><code>daily_sales_archival</code> row: 18 Dec 2026, 3 transactions, 7 items, gross 210.00, net 210.00, profit 82.00.</td></tr>
-    <tr><td>6</td><td>SQL checks in phpMyAdmin: views, transactions, audit rows, archive row, login logs, InnoDB counts and an oversized sale attempt.</td><td>All results match the UI; the oversized insert is rejected by the stock trigger.</td></tr>
-  </tbody>
-</table>
+<!-- ================= APPENDIX B ================= -->
+<h1>Appendix B: Project File List</h1>
 
-<div class="table-caption">Table C.2 - Final stock for all 15 seeded products</div>
 <table class="compact">
-  <thead><tr><th>ID</th><th>Product</th><th>SKU</th><th>Initial stock</th><th>Changes during seed/demo</th><th>Final stock</th><th>Minimum alert</th></tr></thead>
+  <thead>
+    <tr><th style="width:38%">Path</th><th>Purpose</th></tr>
+  </thead>
   <tbody>
-    <tr><td>1</td><td>Mineral Water 500ml</td><td>SKU-1001</td><td>120</td><td>−2 seed, −1 POS, −1 kiosk</td><td><strong>116</strong></td><td>20</td></tr>
-    <tr><td>2</td><td>Orange Juice 250ml</td><td>SKU-1002</td><td>40</td><td>none</td><td><strong>40</strong></td><td>15</td></tr>
-    <tr><td>3</td><td>Potato Chips 90g</td><td>SKU-2001</td><td>8</td><td>−1 seed, +13 restock</td><td><strong>20</strong></td><td>10</td></tr>
-    <tr><td>4</td><td>Chocolate Bar</td><td>SKU-2002</td><td>60</td><td>−1 POS, −1 kiosk</td><td><strong>58</strong></td><td>15</td></tr>
-    <tr><td>5</td><td>A4 Notebook</td><td>SKU-3001</td><td>25</td><td>none</td><td><strong>25</strong></td><td>10</td></tr>
-    <tr><td>6</td><td>Mango Nectar 200ml</td><td>SKU-1003</td><td>48</td><td>none</td><td><strong>48</strong></td><td>12</td></tr>
-    <tr><td>7</td><td>Cold Coffee 250ml</td><td>SKU-1004</td><td>30</td><td>none</td><td><strong>30</strong></td><td>10</td></tr>
-    <tr><td>8</td><td>Salted Peanuts 100g</td><td>SKU-2003</td><td>55</td><td>none</td><td><strong>55</strong></td><td>15</td></tr>
-    <tr><td>9</td><td>Cream Biscuits 120g</td><td>SKU-2004</td><td>44</td><td>none</td><td><strong>44</strong></td><td>12</td></tr>
-    <tr><td>10</td><td>Gel Pen (Blue)</td><td>SKU-3002</td><td>80</td><td>none</td><td><strong>80</strong></td><td>20</td></tr>
-    <tr><td>11</td><td>Sticky Notes 76mm</td><td>SKU-3003</td><td>22</td><td>none</td><td><strong>22</strong></td><td>8</td></tr>
-    <tr><td>12</td><td>Fresh Milk 500ml</td><td>SKU-4001</td><td>36</td><td>none</td><td><strong>36</strong></td><td>12</td></tr>
-    <tr><td>13</td><td>Butter 200g</td><td>SKU-4002</td><td>18</td><td>none</td><td><strong>18</strong></td><td>6</td></tr>
-    <tr><td>14</td><td>Toothpaste 100g</td><td>SKU-5001</td><td>42</td><td>none</td><td><strong>42</strong></td><td>10</td></tr>
-    <tr><td>15</td><td>Hand Wash 250ml</td><td>SKU-5002</td><td>26</td><td>none</td><td><strong>26</strong></td><td>8</td></tr>
+    <tr><td><code>config/config.example.php</code></td><td>Template for the database settings.</td></tr>
+    <tr><td><code>includes/db.php</code></td><td>Two <code>mysqli</code> connections and the query helpers.</td></tr>
+    <tr><td><code>includes/auth.php</code></td><td>Sessions, login check, role check and login log rows.</td></tr>
+    <tr><td><code>includes/helpers.php</code></td><td>Config, URL helper, HTML escaping, flash messages, validators.</td></tr>
+    <tr><td><code>includes/kiosk.php</code></td><td>Kiosk session and cart functions.</td></tr>
+    <tr><td><code>includes/bootstrap.php</code></td><td>Loads the helpers, the database layer and the session.</td></tr>
+    <tr><td><code>includes/layout/header.php</code>, <code>footer.php</code></td><td>Shared page frame and navigation.</td></tr>
+    <tr><td><code>login.php</code>, <code>logout.php</code></td><td>Sign in and sign out.</td></tr>
+    <tr><td><code>index.php</code></td><td>Role aware dashboard.</td></tr>
+    <tr><td><code>kiosk.php</code>, <code>kiosk_api.php</code></td><td>Public kiosk page and its JSON endpoint.</td></tr>
+    <tr><td><code>counter/queue.php</code></td><td>Kiosk orders waiting for payment, with a JSON feed.</td></tr>
+    <tr><td><code>counter/process.php</code></td><td>Review, adjust and confirm one kiosk order.</td></tr>
+    <tr><td><code>pos.php</code></td><td>Direct counter sale.</td></tr>
+    <tr><td><code>inventory/products.php</code>, <code>product_form.php</code></td><td>Product list, search, add and edit.</td></tr>
+    <tr><td><code>inventory/suppliers.php</code>, <code>supplier_form.php</code></td><td>Supplier list and form.</td></tr>
+    <tr><td><code>inventory/low_stock.php</code></td><td>Products at or below the alert level.</td></tr>
+    <tr><td><code>inventory/restock.php</code></td><td>Stock in and stock out with an audit row.</td></tr>
+    <tr><td><code>reports/sales.php</code></td><td>Daily sales, profit, best sellers and the archive action.</td></tr>
+    <tr><td><code>logs/stock_audit.php</code>, <code>login_logs.php</code></td><td>Log viewers with filters and pagination.</td></tr>
+    <tr><td><code>admin/users.php</code>, <code>user_edit.php</code></td><td>Staff account management.</td></tr>
+    <tr><td><code>assets/css/</code>, <code>assets/js/</code></td><td>Stylesheets and scripts, including the bundled fonts and the theme switch.</td></tr>
+    <tr><td><code>sql/pos_analytics_logs_db.sql</code></td><td>Three log and report tables.</td></tr>
+    <tr><td><code>sql/pos_store_db.sql</code></td><td>Nine operational tables.</td></tr>
+    <tr><td><code>sql/seed_data.sql</code></td><td>Demo data: 5 categories, 3 suppliers, 15 products, 3 users.</td></tr>
+    <tr><td><code>tests/</code></td><td>The three test scripts.</td></tr>
+    <tr><td><code>docs/</code></td><td>User guide and testing documents.</td></tr>
+    <tr><td><code>erd/</code></td><td>ER diagram source and the schema diagram generator.</td></tr>
+    <tr><td><code>setup.cmd</code>, <code>start.cmd</code></td><td>One time setup and the daily start script.</td></tr>
   </tbody>
 </table>
-<p class="small">The seed transaction <code>T-DEMO-0001</code> contains 2 × Mineral Water 500ml and 1 × Potato Chips 90g for 90.00 (cash). Final state after the demo: 3 completed transactions, 7 stock audit rows and 7 login log rows. The kiosk orders are <code>K-000001</code> (building, 80.00), <code>K-000002</code> (submitted, 225.00) and <code>K-000003</code> (confirmed, 60.00).</p>
+
+<!-- ================= APPENDIX C ================= -->
+<h1>Appendix C: Demo Run Data</h1>
+<p>
+All screenshots in this report come from one demo run. The databases were imported from
+the three SQL files first, so the starting numbers below are the seed numbers. The run
+then followed the sequence in the table.
+</p>
+
+<h2>C.1 Starting point after the import</h2>
+<table>
+  <thead>
+    <tr><th style="width:56%">Item</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Categories</td><td>5</td></tr>
+    <tr><td>Suppliers</td><td>3</td></tr>
+    <tr><td>Products</td><td>15</td></tr>
+    <tr><td>Staff accounts</td><td>3</td></tr>
+    <tr><td>Kiosk orders</td><td>2 (one <code>building</code>, one <code>submitted</code>)</td></tr>
+    <tr><td>Completed sales</td><td>1</td></tr>
+    <tr><td>Stock audit rows</td><td>2</td></tr>
+    <tr><td>Login log rows</td><td>1</td></tr>
+  </tbody>
+</table>
+
+<h2>C.2 Steps performed</h2>
+<table>
+  <thead>
+    <tr><th style="width:8%">Step</th><th style="width:46%">Action</th><th>Figure</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Open the login page, then sign in as <code>admin</code>.</td><td>4.2</td></tr>
+    <tr><td>2</td><td>Open the kiosk and add two products to the cart.</td><td>4.8, 4.9</td></tr>
+    <tr><td>3</td><td>Send the cart to the counter.</td><td>4.10</td></tr>
+    <tr><td>4</td><td>Open the dashboard and the staff account list as the administrator.</td><td>4.5, 4.7</td></tr>
+    <tr><td>5</td><td>Sign out, then try a wrong password to produce a failed login.</td><td>4.3</td></tr>
+    <tr><td>6</td><td>Sign in as <code>manager1</code> and open the product list.</td><td>4.17</td></tr>
+    <tr><td>7</td><td>Open the product form, then the supplier list.</td><td>4.18, 4.19</td></tr>
+    <tr><td>8</td><td>Open the low stock list: Potato Chips 90g with 7 units.</td><td>4.20</td></tr>
+    <tr><td>9</td><td>Restock Potato Chips from 7 to 20 units.</td><td>4.21, 4.22</td></tr>
+    <tr><td>10</td><td>Check the low stock list again; the product is gone.</td><td>4.23</td></tr>
+    <tr><td>11</td><td>Sign out and sign in as <code>cashier1</code>.</td><td>4.6</td></tr>
+    <tr><td>12</td><td>Open a manager only page to show the 403 message.</td><td>4.4</td></tr>
+    <tr><td>13</td><td>Make a direct POS sale and view the receipt.</td><td>4.15, 4.16</td></tr>
+    <tr><td>14</td><td>Open the kiosk queue, process order K-000002 and confirm payment.</td><td>4.11, 4.12, 4.13</td></tr>
+    <tr><td>15</td><td>Refresh the queue; the order is no longer listed.</td><td>4.14</td></tr>
+    <tr><td>16</td><td>Sign out and sign in as <code>manager1</code>.</td><td>4.5</td></tr>
+    <tr><td>17</td><td>Open the sales report, scroll through it and archive the day.</td><td>4.24, 4.25, 4.26</td></tr>
+    <tr><td>18</td><td>Open the stock audit log and the login log.</td><td>4.27, 4.28</td></tr>
+    <tr><td>19</td><td>Run the eleven test queries in phpMyAdmin.</td><td>4.29 to 4.39</td></tr>
+  </tbody>
+</table>
+
+<h2>C.3 Final numbers after the run</h2>
+<table>
+  <thead>
+    <tr><th style="width:56%">Item</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Completed sales</td><td>3</td></tr>
+    <tr><td>Net sales</td><td>210.00</td></tr>
+    <tr><td>Total discount</td><td>0.00</td></tr>
+    <tr><td>Items sold</td><td>7</td></tr>
+    <tr><td>Total profit</td><td>82.00</td></tr>
+    <tr><td>Stock audit rows</td><td>7 (6 from sales, 1 from the restock)</td></tr>
+    <tr><td>Login log rows</td><td>7</td></tr>
+    <tr><td>Archived day</td><td>2026-12-18, one row</td></tr>
+    <tr><td>Kiosk orders</td><td>3 (one <code>building</code>, one <code>submitted</code>, one <code>confirmed</code>)</td></tr>
+    <tr><td>Potato Chips 90g stock</td><td>20 (was 7 before the restock)</td></tr>
+  </tbody>
+</table>
 
 </body>
 </html>
