@@ -36,7 +36,7 @@ On Windows, from the project folder:
    The downloaded `xampp\` and `downloads\` folders are gitignored.
 2. Run `start.cmd` to start MySQL and Apache, then open the app in Chrome.
 
-Demo accounts: `admin`, `cashier1`, `manager1` - password `admin123`.
+Demo accounts: `admin` (Imrul Kader), `cashier1` (Rakib Hossain), `manager1` (Bashar Islam) - password `admin123`.
 
 ### Manual setup
 

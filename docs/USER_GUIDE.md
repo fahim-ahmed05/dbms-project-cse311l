@@ -19,11 +19,11 @@ and the shared design used by every page.
 4. Open `http://localhost/dbms-project-cse311l/login.php` in a browser.
 5. Sign in with a demo account (all passwords are `admin123`):
 
-| Username | Role | What they can open |
-| --- | --- | --- |
-| `admin` | Administrator | Dashboard, Inventory, Reports, Audit logs |
-| `manager1` | Manager | Dashboard, Inventory, Reports, Audit logs |
-| `cashier1` | Cashier | Dashboard, POS terminal, Kiosk order queue |
+| Username | Staff account | Role | What they can open |
+| --- | --- | --- | --- |
+| `admin` | Imrul Kader | Administrator | Dashboard, Inventory, Reports, Audit logs, User accounts and Database status |
+| `manager1` | Bashar Islam | Manager | Dashboard, Inventory, Reports, Audit logs |
+| `cashier1` | Rakib Hossain | Cashier | Dashboard, POS terminal, Kiosk order queue |
 
 Role checks run **server-side** on every page (`require_role(['manager', 'admin'])`),
 not just in the navigation menu. A cashier who types an inventory or report URL

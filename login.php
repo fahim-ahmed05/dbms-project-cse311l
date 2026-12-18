@@ -94,11 +94,6 @@ require __DIR__ . '/includes/layout/header.php';
         <a class="btn btn-secondary btn-block auth-kiosk-link" href="<?= e(base_url('kiosk.php')) ?>">
             Open customer kiosk
         </a>
-
-        <div class="auth-demo">
-            <strong>Demo accounts</strong> (password <code>admin123</code>):<br>
-            <code>admin</code> · <code>manager1</code> · <code>cashier1</code>
-        </div>
     </section>
 </div>
 <?php require __DIR__ . '/includes/layout/footer.php'; ?>

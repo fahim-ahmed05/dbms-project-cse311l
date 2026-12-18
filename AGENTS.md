@@ -82,7 +82,7 @@ $mysql = "C:\Users\Fahim\scoop\apps\xampp\current\mysql\bin\mysql.exe"
 # 3) analytics_routines.sql     4) seed_data.sql
 ```
 
-- Demo accounts: `admin`, `cashier1`, `manager1` — all password `admin123`.
+- Demo accounts: `admin` (Imrul Kader), `cashier1` (Rakib Hossain), `manager1` (Bashar Islam) - all password `admin123`.
 - The whole SQL set has been imported and smoke-tested against MariaDB 10.4.32.
 
 ---

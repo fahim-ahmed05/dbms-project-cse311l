@@ -281,14 +281,14 @@ test('role predicates and labels', function (): void {
     assert_same(false, is_manager(), 'not a manager');
     assert_same(false, is_cashier(), 'not a cashier');
 
-    $_SESSION['user'] = ['id' => 3, 'full_name' => 'Manager One', 'username' => 'manager1', 'role' => 'manager'];
+    $_SESSION['user'] = ['id' => 3, 'full_name' => 'Bashar Islam', 'username' => 'manager1', 'role' => 'manager'];
     assert_same(true, is_logged_in(), 'session user is present');
     assert_same(true, has_role(['manager', 'admin']), 'manager must pass the manager/admin guard');
     assert_same(true, is_manager(), 'is_manager() must be true');
     assert_same(false, is_cashier(), 'a manager is not a cashier');
     assert_same('Manager', role_label(), 'role label');
 
-    $_SESSION['user'] = ['id' => 2, 'full_name' => 'Cashier One', 'username' => 'cashier1', 'role' => 'cashier'];
+    $_SESSION['user'] = ['id' => 2, 'full_name' => 'Rakib Hossain', 'username' => 'cashier1', 'role' => 'cashier'];
     assert_same(false, has_role(['manager', 'admin']), 'cashier must fail the manager/admin guard');
     assert_same(true, is_cashier(), 'is_cashier() must be true');
 
@@ -320,7 +320,7 @@ test('auth_session_problem() reports an idle session', function (): void {
     global $_SESSION;
     $_SESSION = [];
 
-    auth_login(['id' => 3, 'full_name' => 'Manager One', 'username' => 'manager1', 'role' => 'manager']);
+    auth_login(['id' => 3, 'full_name' => 'Bashar Islam', 'username' => 'manager1', 'role' => 'manager']);
     assert_same(null, auth_session_problem(), 'a fresh session is valid');
 
     $_SESSION['last_activity'] = time() - (auth_settings()['idle_timeout'] + 60);

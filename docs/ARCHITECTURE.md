@@ -228,7 +228,7 @@ fixation and removes the pre-login CSRF token so it cannot be reused.
 - Passwords are stored only as `password_hash($password, PASSWORD_DEFAULT)`.
 - `auth_password_problem()` requires at least 8 characters and a mix of letters
   and numbers for new/reset passwords.
-- Demo seed accounts (`admin`, `manager1`, `cashier1`) use `admin123`; these are
+- Demo seed accounts (`admin`/Imrul Kader, `manager1`/Bashar Islam, `cashier1`/Rakib Hossain) use `admin123`; these are
   demo-only credentials.
 - Password hashes are never rendered in HTML forms or pages; edit forms leave
   password fields blank and only update the hash when a new password is entered.

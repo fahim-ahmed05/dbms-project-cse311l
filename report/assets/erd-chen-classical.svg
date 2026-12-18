@@ -1,0 +1,791 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2489pt" height="891pt" viewBox="0.00 0.00 2489.00 891.00">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 887)">
+<title>ER</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-887 2485.06,-887 2485.06,4 -4,4" />
+
+<g id="node1" class="node">
+<title>USERS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M696,-883C696,-883 612,-883 612,-883 606,-883 600,-877 600,-871 600,-871 600,-859 600,-859 600,-853 606,-847 612,-847 612,-847 696,-847 696,-847 702,-847 708,-853 708,-859 708,-859 708,-871 708,-871 708,-877 702,-883 696,-883" />
+<text xml:space="preserve" text-anchor="middle" x="654" y="-862.62" font-family="Segoe UI" font-size="10.00">USERS</text>
+</g>
+
+<g id="node15" class="node">
+<title>R_HANDLES</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="818,-705.25 765.16,-687.25 818,-669.25 870.84,-687.25 818,-705.25" />
+<text xml:space="preserve" text-anchor="middle" x="818" y="-684.88" font-family="Segoe UI" font-size="10.00">HANDLES</text>
+</g>
+
+<g id="edge5" class="edge">
+<title>USERS--R_HANDLES</title>
+<path fill="none" stroke="#444444" d="M706.84,-846.15C740.96,-831.74 783.11,-807.92 806,-772.25 818.97,-752.04 820.29,-723.51 819.53,-705.45" />
+<text xml:space="preserve" text-anchor="middle" x="778.73" y="-807.45" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node16" class="node">
+<title>R_CONFIRMS</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="423,-772.25 364.08,-754.25 423,-736.25 481.92,-754.25 423,-772.25" />
+<text xml:space="preserve" text-anchor="middle" x="423" y="-751.88" font-family="Segoe UI" font-size="10.00">CONFIRMS</text>
+</g>
+
+<g id="edge7" class="edge">
+<title>USERS--R_CONFIRMS</title>
+<path fill="none" stroke="#444444" d="M615.86,-846.04C567.42,-823.24 485.38,-784.62 445.76,-765.97" />
+<text xml:space="preserve" text-anchor="middle" x="547.68" y="-807.45" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node25" class="node">
+<title>R_LOGIN</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1519,-772.25 1470.88,-754.25 1519,-736.25 1567.12,-754.25 1519,-772.25" />
+<text xml:space="preserve" text-anchor="middle" x="1519" y="-751.88" font-family="Segoe UI" font-size="10.00">LOGS IN</text>
+</g>
+
+<g id="edge25" class="edge">
+<title>USERS--R_LOGIN</title>
+<path fill="none" stroke="#444444" d="M708.77,-857.11C871.61,-836.64 1349.83,-776.52 1483.77,-759.68" />
+<text xml:space="preserve" text-anchor="middle" x="1114.69" y="-807.45" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node27" class="node">
+<title>A_U_ID</title>
+<ellipse fill="none" stroke="black" cx="549" cy="-754.25" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="544.88" y="-752.88" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge29" class="edge">
+<title>USERS--A_U_ID</title>
+<path fill="none" stroke="#999999" d="M636.66,-846.04C616.04,-824.69 582.03,-789.46 563,-769.75" />
+</g>
+
+<g id="node28" class="node">
+<title>A_U_USER</title>
+<ellipse fill="none" stroke="black" cx="654" cy="-754.25" rx="38.32" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="654" y="-751.88" font-family="Segoe UI" font-size="10.00">username</text>
+</g>
+
+<g id="edge30" class="edge">
+<title>USERS--A_U_USER</title>
+<path fill="none" stroke="#999999" d="M654,-846.04C654,-825.65 654,-792.61 654,-772.52" />
+</g>
+
+<g id="node29" class="node">
+<title>A_U_ROLE</title>
+<ellipse fill="none" stroke="black" cx="759" cy="-754.25" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="759" y="-751.88" font-family="Segoe UI" font-size="10.00">role</text>
+</g>
+
+<g id="edge31" class="edge">
+<title>USERS--A_U_ROLE</title>
+<path fill="none" stroke="#999999" d="M671.34,-846.04C691.96,-824.69 725.97,-789.46 745,-769.75" />
+</g>
+
+<g id="node2" class="node">
+<title>CATEGORIES</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M1955,-638.25C1955,-638.25 1871,-638.25 1871,-638.25 1865,-638.25 1859,-632.25 1859,-626.25 1859,-626.25 1859,-614.25 1859,-614.25 1859,-608.25 1865,-602.25 1871,-602.25 1871,-602.25 1955,-602.25 1955,-602.25 1961,-602.25 1967,-608.25 1967,-614.25 1967,-614.25 1967,-626.25 1967,-626.25 1967,-632.25 1961,-638.25 1955,-638.25" />
+<text xml:space="preserve" text-anchor="middle" x="1913" y="-617.88" font-family="Segoe UI" font-size="10.00">CATEGORIES</text>
+</g>
+
+<g id="node13" class="node">
+<title>R_CLASSIFIES</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="2040,-509 1980.41,-491 2040,-473 2099.59,-491 2040,-509" />
+<text xml:space="preserve" text-anchor="middle" x="2040" y="-488.62" font-family="Segoe UI" font-size="10.00">CLASSIFIES</text>
+</g>
+
+<g id="edge1" class="edge">
+<title>CATEGORIES--R_CLASSIFIES</title>
+<path fill="none" stroke="#444444" d="M1930.93,-601.29C1956.64,-575.53 2003.41,-528.66 2026.44,-505.58" />
+<text xml:space="preserve" text-anchor="middle" x="1974.94" y="-562.7" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node30" class="node">
+<title>A_C_ID</title>
+<ellipse fill="none" stroke="black" cx="1819" cy="-491" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="1814.88" y="-489.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge32" class="edge">
+<title>CATEGORIES--A_C_ID</title>
+<path fill="none" stroke="#999999" d="M1899.73,-601.29C1881.21,-576.21 1847.91,-531.14 1830.43,-507.48" />
+</g>
+
+<g id="node31" class="node">
+<title>A_C_NAME</title>
+<ellipse fill="none" stroke="black" cx="1913" cy="-491" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1913" y="-488.62" font-family="Segoe UI" font-size="10.00">name</text>
+</g>
+
+<g id="edge33" class="edge">
+<title>CATEGORIES--A_C_NAME</title>
+<path fill="none" stroke="#999999" d="M1913,-601.29C1913,-576.9 1913,-533.59 1913,-509.46" />
+</g>
+
+<g id="node3" class="node">
+<title>SUPPLIERS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M1617,-638.25C1617,-638.25 1533,-638.25 1533,-638.25 1527,-638.25 1521,-632.25 1521,-626.25 1521,-626.25 1521,-614.25 1521,-614.25 1521,-608.25 1527,-602.25 1533,-602.25 1533,-602.25 1617,-602.25 1617,-602.25 1623,-602.25 1629,-608.25 1629,-614.25 1629,-614.25 1629,-626.25 1629,-626.25 1629,-632.25 1623,-638.25 1617,-638.25" />
+<text xml:space="preserve" text-anchor="middle" x="1575" y="-617.88" font-family="Segoe UI" font-size="10.00">SUPPLIERS</text>
+</g>
+
+<g id="node14" class="node">
+<title>R_SUPPLIES</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1457,-509 1406.18,-491 1457,-473 1507.82,-491 1457,-509" />
+<text xml:space="preserve" text-anchor="middle" x="1457" y="-488.62" font-family="Segoe UI" font-size="10.00">SUPPLIES</text>
+</g>
+
+<g id="edge3" class="edge">
+<title>SUPPLIERS--R_SUPPLIES</title>
+<path fill="none" stroke="#444444" d="M1558.34,-601.29C1534.33,-575.39 1490.54,-528.16 1469.26,-505.22" />
+<text xml:space="preserve" text-anchor="middle" x="1532.29" y="-562.7" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node32" class="node">
+<title>A_S_ID</title>
+<ellipse fill="none" stroke="black" cx="1575" cy="-491" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="1570.88" y="-489.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge34" class="edge">
+<title>SUPPLIERS--A_S_ID</title>
+<path fill="none" stroke="#999999" d="M1575,-601.29C1575,-576.9 1575,-533.59 1575,-509.46" />
+</g>
+
+<g id="node33" class="node">
+<title>A_S_COMPANY</title>
+<ellipse fill="none" stroke="black" cx="1697" cy="-491" rx="54.54" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1697" y="-488.62" font-family="Segoe UI" font-size="10.00">company_name</text>
+</g>
+
+<g id="edge35" class="edge">
+<title>SUPPLIERS--A_S_COMPANY</title>
+<path fill="none" stroke="#999999" d="M1592.22,-601.29C1615.87,-576.62 1658.06,-532.61 1681.03,-508.66" />
+</g>
+
+<g id="node4" class="node">
+<title>PRODUCTS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M2082,-356.5C2082,-356.5 1998,-356.5 1998,-356.5 1992,-356.5 1986,-350.5 1986,-344.5 1986,-344.5 1986,-332.5 1986,-332.5 1986,-326.5 1992,-320.5 1998,-320.5 1998,-320.5 2082,-320.5 2082,-320.5 2088,-320.5 2094,-326.5 2094,-332.5 2094,-332.5 2094,-344.5 2094,-344.5 2094,-350.5 2088,-356.5 2082,-356.5" />
+<text xml:space="preserve" text-anchor="middle" x="2040" y="-336.12" font-family="Segoe UI" font-size="10.00">PRODUCTS</text>
+</g>
+
+<g id="node19" class="node">
+<title>R_SELECTED</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1278,-245.75 1212.34,-227.75 1278,-209.75 1343.66,-227.75 1278,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="1278" y="-225.38" font-family="Segoe UI" font-size="10.00">SELECTED IN</text>
+</g>
+
+<g id="edge13" class="edge">
+<title>PRODUCTS--R_SELECTED</title>
+<path fill="none" stroke="#444444" d="M1985.09,-337.58C1844.36,-337.16 1473.79,-331.93 1359.5,-289.5 1332.37,-279.43 1306.55,-257.33 1291.5,-242.75" />
+<text xml:space="preserve" text-anchor="middle" x="1361.75" y="-280.95" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node22" class="node">
+<title>R_SOLD_AS</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1590,-245.75 1540.53,-227.75 1590,-209.75 1639.47,-227.75 1590,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="1590" y="-225.38" font-family="Segoe UI" font-size="10.00">SOLD AS</text>
+</g>
+
+<g id="edge19" class="edge">
+<title>PRODUCTS--R_SOLD_AS</title>
+<path fill="none" stroke="#444444" d="M1985.09,-324.37C1911.02,-306.64 1775.01,-274.01 1659,-245.75 1645.81,-242.54 1631.22,-238.95 1618.86,-235.9" />
+<text xml:space="preserve" text-anchor="middle" x="1838.62" y="-280.95" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node23" class="node">
+<title>R_LOG_STOCK</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1732,-245.75 1679.16,-227.75 1732,-209.75 1784.84,-227.75 1732,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="1732" y="-225.38" font-family="Segoe UI" font-size="10.00">RECORDS</text>
+</g>
+
+<g id="edge23" class="edge">
+<title>PRODUCTS--R_LOG_STOCK</title>
+<path fill="none" stroke="#444444" d="M1989.14,-319.54C1922.5,-296.01 1808.19,-255.65 1757.49,-237.75" />
+<text xml:space="preserve" text-anchor="middle" x="1897.49" y="-280.95" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node34" class="node">
+<title>A_P_ID</title>
+<ellipse fill="none" stroke="black" cx="1852" cy="-227.75" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="1847.88" y="-226.38" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge36" class="edge">
+<title>PRODUCTS--A_P_ID</title>
+<path fill="none" stroke="#999999" d="M2008.96,-319.54C1970.16,-297.1 1904.88,-259.34 1872.09,-240.37" />
+</g>
+
+<g id="node35" class="node">
+<title>A_P_SKU</title>
+<ellipse fill="none" stroke="black" cx="1946" cy="-227.75" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1946" y="-225.38" font-family="Segoe UI" font-size="10.00">sku</text>
+</g>
+
+<g id="edge37" class="edge">
+<title>PRODUCTS--A_P_SKU</title>
+<path fill="none" stroke="#999999" d="M2024.48,-319.54C2006.23,-298.43 1976.26,-263.75 1959.12,-243.92" />
+</g>
+
+<g id="node36" class="node">
+<title>A_P_PRICE</title>
+<ellipse fill="none" stroke="black" cx="2040" cy="-227.75" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2040" y="-225.38" font-family="Segoe UI" font-size="10.00">price</text>
+</g>
+
+<g id="edge38" class="edge">
+<title>PRODUCTS--A_P_PRICE</title>
+<path fill="none" stroke="#999999" d="M2040,-319.54C2040,-299.15 2040,-266.11 2040,-246.02" />
+</g>
+
+<g id="node37" class="node">
+<title>A_P_STOCK</title>
+<ellipse fill="none" stroke="black" cx="2144" cy="-227.75" rx="37.37" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2144" y="-225.38" font-family="Segoe UI" font-size="10.00">stock_qty</text>
+</g>
+
+<g id="edge39" class="edge">
+<title>PRODUCTS--A_P_STOCK</title>
+<path fill="none" stroke="#999999" d="M2057.17,-319.54C2077.14,-298.67 2109.77,-264.54 2128.83,-244.61" />
+</g>
+
+<g id="node38" class="node">
+<title>A_P_CAT</title>
+<ellipse fill="none" stroke="black" cx="2277" cy="-227.75" rx="55.97" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2277" y="-225.38" font-family="Segoe UI" font-size="10.00">category_id (FK)</text>
+</g>
+
+<g id="edge40" class="edge">
+<title>PRODUCTS--A_P_CAT</title>
+<path fill="none" stroke="#999999" d="M2079.14,-319.54C2125.81,-298.13 2202.88,-262.76 2245.76,-243.08" />
+</g>
+
+<g id="node39" class="node">
+<title>A_P_SUP</title>
+<ellipse fill="none" stroke="black" cx="2427" cy="-227.75" rx="54.06" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2427" y="-225.38" font-family="Segoe UI" font-size="10.00">supplier_id (FK)</text>
+</g>
+
+<g id="edge41" class="edge">
+<title>PRODUCTS--A_P_SUP</title>
+<path fill="none" stroke="#999999" d="M2094.63,-322.15C2173.28,-300.05 2316.63,-259.76 2386.52,-240.12" />
+</g>
+
+<g id="node5" class="node">
+<title>KIOSK_SESSIONS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M197.8,-883C197.8,-883 92.2,-883 92.2,-883 86.2,-883 80.2,-877 80.2,-871 80.2,-871 80.2,-859 80.2,-859 80.2,-853 86.2,-847 92.2,-847 92.2,-847 197.8,-847 197.8,-847 203.8,-847 209.8,-853 209.8,-859 209.8,-859 209.8,-871 209.8,-871 209.8,-877 203.8,-883 197.8,-883" />
+<text xml:space="preserve" text-anchor="middle" x="145" y="-862.62" font-family="Segoe UI" font-size="10.00">KIOSK_SESSIONS</text>
+</g>
+
+<g id="node17" class="node">
+<title>R_PLACES</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="280,-772.25 235.93,-754.25 280,-736.25 324.07,-754.25 280,-772.25" />
+<text xml:space="preserve" text-anchor="middle" x="280" y="-751.88" font-family="Segoe UI" font-size="10.00">PLACES</text>
+</g>
+
+<g id="edge9" class="edge">
+<title>KIOSK_SESSIONS--R_PLACES</title>
+<path fill="none" stroke="#444444" d="M167.29,-846.04C195.15,-823.6 242.03,-785.84 265.58,-766.87" />
+<text xml:space="preserve" text-anchor="middle" x="218.8" y="-807.45" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node40" class="node">
+<title>A_KS_ID</title>
+<ellipse fill="none" stroke="black" cx="27" cy="-754.25" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="22.88" y="-752.88" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge42" class="edge">
+<title>KIOSK_SESSIONS--A_KS_ID</title>
+<path fill="none" stroke="#999999" d="M125.51,-846.04C102.21,-824.57 63.69,-789.06 42.37,-769.42" />
+</g>
+
+<g id="node41" class="node">
+<title>A_KS_TOKEN</title>
+<ellipse fill="none" stroke="black" cx="145" cy="-754.25" rx="50.72" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="145" y="-751.88" font-family="Segoe UI" font-size="10.00">session_token</text>
+</g>
+
+<g id="edge43" class="edge">
+<title>KIOSK_SESSIONS--A_KS_TOKEN</title>
+<path fill="none" stroke="#999999" d="M145,-846.04C145,-825.65 145,-792.61 145,-772.52" />
+</g>
+
+<g id="node6" class="node">
+<title>KIOSK_ORDERS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M426.8,-638.25C426.8,-638.25 321.2,-638.25 321.2,-638.25 315.2,-638.25 309.2,-632.25 309.2,-626.25 309.2,-626.25 309.2,-614.25 309.2,-614.25 309.2,-608.25 315.2,-602.25 321.2,-602.25 321.2,-602.25 426.8,-602.25 426.8,-602.25 432.8,-602.25 438.8,-608.25 438.8,-614.25 438.8,-614.25 438.8,-626.25 438.8,-626.25 438.8,-632.25 432.8,-638.25 426.8,-638.25" />
+<text xml:space="preserve" text-anchor="middle" x="374" y="-617.88" font-family="Segoe UI" font-size="10.00">KIOSK_ORDERS</text>
+</g>
+
+<g id="node18" class="node">
+<title>R_CONTAINS_K</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="146,-423.5 88.43,-405.5 146,-387.5 203.57,-405.5 146,-423.5" />
+<text xml:space="preserve" text-anchor="middle" x="146" y="-403.12" font-family="Segoe UI" font-size="10.00">CONTAINS</text>
+</g>
+
+<g id="edge11" class="edge">
+<title>KIOSK_ORDERS--R_CONTAINS_K</title>
+<path fill="none" stroke="#444444" d="M308.33,-614.07C251.63,-605.72 172.89,-584 134,-527.5 111.86,-495.33 127.98,-446.47 138.63,-421.84" />
+<text xml:space="preserve" text-anchor="middle" x="181.93" y="-562.7" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node20" class="node">
+<title>R_CONVERTED</title>
+<polygon fill="#ffd966" stroke="black" stroke-width="1.5" points="671,-527.5 600.25,-491 671,-454.5 741.75,-491 671,-527.5" />
+<text xml:space="preserve" text-anchor="middle" x="671" y="-495.75" font-family="Segoe UI" font-size="10.00">CONVERTED</text>
+<text xml:space="preserve" text-anchor="middle" x="671" y="-481.5" font-family="Segoe UI" font-size="10.00">INTO</text>
+</g>
+
+<g id="edge15" class="edge">
+<title>KIOSK_ORDERS--R_CONVERTED</title>
+<path fill="none" stroke="#444444" d="M415.92,-601.29C473.65,-576.56 576.78,-532.37 632.59,-508.46" />
+<text xml:space="preserve" text-anchor="middle" x="515.84" y="-562.7" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node42" class="node">
+<title>A_KO_ID</title>
+<ellipse fill="none" stroke="black" cx="181" cy="-491" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="176.88" y="-489.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge44" class="edge">
+<title>KIOSK_ORDERS--A_KO_ID</title>
+<path fill="none" stroke="#999999" d="M343.88,-601.36C314.01,-583.38 267.18,-554.53 228,-527.5 217.73,-520.41 206.58,-512.02 197.71,-505.17" />
+</g>
+
+<g id="node43" class="node">
+<title>A_KO_NO</title>
+<ellipse fill="none" stroke="black" cx="284" cy="-491" rx="36.41" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="284" y="-488.62" font-family="Segoe UI" font-size="10.00">order_no</text>
+</g>
+
+<g id="edge45" class="edge">
+<title>KIOSK_ORDERS--A_KO_NO</title>
+<path fill="none" stroke="#999999" d="M361.3,-601.29C343.76,-576.49 312.38,-532.12 295.5,-508.26" />
+</g>
+
+<g id="node44" class="node">
+<title>A_KO_STATUS</title>
+<ellipse fill="none" stroke="black" cx="388" cy="-491" rx="27.83" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="388" y="-488.62" font-family="Segoe UI" font-size="10.00">status</text>
+</g>
+
+<g id="edge46" class="edge">
+<title>KIOSK_ORDERS--A_KO_STATUS</title>
+<path fill="none" stroke="#999999" d="M375.98,-601.29C378.67,-576.76 383.48,-533.1 386.12,-509.06" />
+</g>
+
+<g id="node45" class="node">
+<title>A_KO_SESS</title>
+<ellipse fill="none" stroke="black" cx="508" cy="-491" rx="52.15" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="508" y="-488.62" font-family="Segoe UI" font-size="10.00">session_id (FK)</text>
+</g>
+
+<g id="edge47" class="edge">
+<title>KIOSK_ORDERS--A_KO_SESS</title>
+<path fill="none" stroke="#999999" d="M392.91,-601.29C419.03,-576.49 465.75,-532.12 490.88,-508.26" />
+</g>
+
+<g id="node7" class="node">
+<title>KIOSK_ORDER_ITEMS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M723,-135C723,-135 603,-135 603,-135 597,-135 591,-129 591,-123 591,-123 591,-111 591,-111 591,-105 597,-99 603,-99 603,-99 723,-99 723,-99 729,-99 735,-105 735,-111 735,-111 735,-123 735,-123 735,-129 729,-135 723,-135" />
+<text xml:space="preserve" text-anchor="middle" x="663" y="-114.62" font-family="Segoe UI" font-size="10.00">KIOSK_ORDER_ITEMS</text>
+</g>
+
+<g id="node46" class="node">
+<title>A_KI_ID</title>
+<ellipse fill="none" stroke="black" cx="854" cy="-18" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="849.88" y="-16.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge48" class="edge">
+<title>KIOSK_ORDER_ITEMS--A_KI_ID</title>
+<path fill="none" stroke="#999999" d="M698.03,-98.21C737.45,-78.19 800.21,-46.32 832.8,-29.77" />
+</g>
+
+<g id="node47" class="node">
+<title>A_KI_QTY</title>
+<ellipse fill="none" stroke="black" cx="471" cy="-18" rx="34.03" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="471" y="-15.62" font-family="Segoe UI" font-size="10.00">quantity</text>
+</g>
+
+<g id="edge49" class="edge">
+<title>KIOSK_ORDER_ITEMS--A_KI_QTY</title>
+<path fill="none" stroke="#999999" d="M627.78,-98.21C589.24,-78.74 528.5,-48.05 495.06,-31.16" />
+</g>
+
+<g id="node48" class="node">
+<title>A_KI_ORDER</title>
+<ellipse fill="none" stroke="black" cx="592" cy="-18" rx="46.91" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="592" y="-15.62" font-family="Segoe UI" font-size="10.00">order_id (FK)</text>
+</g>
+
+<g id="edge50" class="edge">
+<title>KIOSK_ORDER_ITEMS--A_KI_ORDER</title>
+<path fill="none" stroke="#999999" d="M649.98,-98.21C636.93,-80.38 616.99,-53.14 604.23,-35.71" />
+</g>
+
+<g id="node49" class="node">
+<title>A_KI_PROD</title>
+<ellipse fill="none" stroke="black" cx="733" cy="-18" rx="54.06" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="733" y="-15.62" font-family="Segoe UI" font-size="10.00">product_id (FK)</text>
+</g>
+
+<g id="edge51" class="edge">
+<title>KIOSK_ORDER_ITEMS--A_KI_PROD</title>
+<path fill="none" stroke="#999999" d="M675.84,-98.21C688.71,-80.38 708.36,-53.14 720.94,-35.71" />
+</g>
+
+<g id="node8" class="node">
+<title>TRANSACTIONS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M706.2,-356.5C706.2,-356.5 607.8,-356.5 607.8,-356.5 601.8,-356.5 595.8,-350.5 595.8,-344.5 595.8,-344.5 595.8,-332.5 595.8,-332.5 595.8,-326.5 601.8,-320.5 607.8,-320.5 607.8,-320.5 706.2,-320.5 706.2,-320.5 712.2,-320.5 718.2,-326.5 718.2,-332.5 718.2,-332.5 718.2,-344.5 718.2,-344.5 718.2,-350.5 712.2,-356.5 706.2,-356.5" />
+<text xml:space="preserve" text-anchor="middle" x="657" y="-336.12" font-family="Segoe UI" font-size="10.00">TRANSACTIONS</text>
+</g>
+
+<g id="node21" class="node">
+<title>R_CONTAINS_T</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1115,-245.75 1057.43,-227.75 1115,-209.75 1172.57,-227.75 1115,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="1115" y="-225.38" font-family="Segoe UI" font-size="10.00">CONTAINS</text>
+</g>
+
+<g id="edge17" class="edge">
+<title>TRANSACTIONS--R_CONTAINS_T</title>
+<path fill="none" stroke="#444444" d="M718.77,-322.83C817.41,-299.41 1007.09,-254.37 1082.71,-236.42" />
+<path fill="none" stroke="#444444" d="M718.77,-322.83C817.41,-299.41 1007.09,-254.37 1082.71,-236.42" transform="translate(-0.578,2.432)" />
+<text xml:space="preserve" text-anchor="middle" x="901.98" y="-280.95" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node24" class="node">
+<title>R_LOG_SALE</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="1442,-245.75 1383.76,-227.75 1442,-209.75 1500.24,-227.75 1442,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="1442" y="-225.38" font-family="Segoe UI" font-size="10.00">SNAPSHOT</text>
+</g>
+
+<g id="edge21" class="edge">
+<title>TRANSACTIONS--R_LOG_SALE</title>
+<path fill="none" stroke="#444444" d="M719.06,-338.23C870.04,-339.24 1252.74,-336.88 1370,-289.5 1394.87,-279.45 1417.42,-257.35 1430.42,-242.75" />
+<text xml:space="preserve" text-anchor="middle" x="1394.64" y="-280.95" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+
+<g id="node26" class="node">
+<title>R_ARCHIVE</title>
+<polygon fill="#fff2cc" stroke="black" stroke-width="1.5" points="305,-245.75 246.08,-227.75 305,-209.75 363.92,-227.75 305,-245.75" />
+<text xml:space="preserve" text-anchor="middle" x="305" y="-225.38" font-family="Segoe UI" font-size="10.00">ROLLED UP</text>
+</g>
+
+<g id="edge27" class="edge">
+<title>TRANSACTIONS--R_ARCHIVE</title>
+<path fill="none" stroke="#444444" d="M598.87,-319.54C522.52,-295.95 391.4,-255.44 333.69,-237.61" />
+<text xml:space="preserve" text-anchor="middle" x="494.93" y="-280.95" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="node50" class="node">
+<title>A_T_ID</title>
+<ellipse fill="none" stroke="black" cx="431" cy="-227.75" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="426.88" y="-226.38" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge52" class="edge">
+<title>TRANSACTIONS--A_T_ID</title>
+<path fill="none" stroke="#999999" d="M619.68,-319.54C571.91,-296.56 490.76,-257.5 452.35,-239.03" />
+</g>
+
+<g id="node51" class="node">
+<title>A_T_NO</title>
+<ellipse fill="none" stroke="black" cx="533" cy="-227.75" rx="35.46" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="533" y="-225.38" font-family="Segoe UI" font-size="10.00">trans_no</text>
+</g>
+
+<g id="edge53" class="edge">
+<title>TRANSACTIONS--A_T_NO</title>
+<path fill="none" stroke="#999999" d="M636.52,-319.54C612.45,-298.43 572.91,-263.75 550.3,-243.92" />
+</g>
+
+<g id="node52" class="node">
+<title>A_T_TOTAL</title>
+<ellipse fill="none" stroke="black" cx="657" cy="-227.75" rx="48.81" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="657" y="-225.38" font-family="Segoe UI" font-size="10.00">total_amount</text>
+</g>
+
+<g id="edge54" class="edge">
+<title>TRANSACTIONS--A_T_TOTAL</title>
+<path fill="none" stroke="#999999" d="M657,-319.54C657,-299.15 657,-266.11 657,-246.02" />
+</g>
+
+<g id="node53" class="node">
+<title>A_T_CASH</title>
+<ellipse fill="none" stroke="black" cx="797" cy="-227.75" rx="51.2" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="797" y="-225.38" font-family="Segoe UI" font-size="10.00">cashier_id (FK)</text>
+</g>
+
+<g id="edge55" class="edge">
+<title>TRANSACTIONS--A_T_CASH</title>
+<path fill="none" stroke="#999999" d="M680.12,-319.54C706.99,-298.67 750.92,-264.54 776.58,-244.61" />
+</g>
+
+<g id="node54" class="node">
+<title>A_T_KO</title>
+<ellipse fill="none" stroke="black" cx="953" cy="-227.75" rx="64.56" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="953" y="-225.38" font-family="Segoe UI" font-size="10.00">kiosk_order_id (FK)</text>
+</g>
+
+<g id="edge56" class="edge">
+<title>TRANSACTIONS--A_T_KO</title>
+<path fill="none" stroke="#999999" d="M705.88,-319.54C764.66,-297.94 862.06,-262.16 915.33,-242.59" />
+</g>
+
+<g id="node9" class="node">
+<title>TRANSACTION_ITEMS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M1266,-135C1266,-135 1146,-135 1146,-135 1140,-135 1134,-129 1134,-123 1134,-123 1134,-111 1134,-111 1134,-105 1140,-99 1146,-99 1146,-99 1266,-99 1266,-99 1272,-99 1278,-105 1278,-111 1278,-111 1278,-123 1278,-123 1278,-129 1272,-135 1266,-135" />
+<text xml:space="preserve" text-anchor="middle" x="1206" y="-114.62" font-family="Segoe UI" font-size="10.00">TRANSACTION_ITEMS</text>
+</g>
+
+<g id="node55" class="node">
+<title>A_TI_ID</title>
+<ellipse fill="none" stroke="black" cx="1105" cy="-18" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="1100.88" y="-16.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge57" class="edge">
+<title>TRANSACTION_ITEMS--A_TI_ID</title>
+<path fill="none" stroke="#999999" d="M1187.48,-98.21C1168,-79.5 1137.74,-50.45 1119.8,-33.21" />
+</g>
+
+<g id="node56" class="node">
+<title>A_TI_QTY</title>
+<ellipse fill="none" stroke="black" cx="1206" cy="-18" rx="34.03" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1206" y="-15.62" font-family="Segoe UI" font-size="10.00">quantity</text>
+</g>
+
+<g id="edge58" class="edge">
+<title>TRANSACTION_ITEMS--A_TI_QTY</title>
+<path fill="none" stroke="#999999" d="M1206,-98.21C1206,-80.6 1206,-53.81 1206,-36.35" />
+</g>
+
+<g id="node57" class="node">
+<title>A_TI_PRICE</title>
+<ellipse fill="none" stroke="black" cx="1318" cy="-18" rx="38.32" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1318" y="-15.62" font-family="Segoe UI" font-size="10.00">unit_price</text>
+</g>
+
+<g id="edge59" class="edge">
+<title>TRANSACTION_ITEMS--A_TI_PRICE</title>
+<path fill="none" stroke="#999999" d="M1226.54,-98.21C1247.76,-79.83 1280.52,-51.46 1300.53,-34.13" />
+</g>
+
+<g id="node58" class="node">
+<title>A_TI_TRANS</title>
+<ellipse fill="none" stroke="black" cx="1460" cy="-18" rx="63.6" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1460" y="-15.62" font-family="Segoe UI" font-size="10.00">transaction_id (FK)</text>
+</g>
+
+<g id="edge60" class="edge">
+<title>TRANSACTION_ITEMS--A_TI_TRANS</title>
+<path fill="none" stroke="#999999" d="M1252.88,-98.1C1302.05,-79.32 1378.29,-50.2 1423.27,-33.03" />
+</g>
+
+<g id="node59" class="node">
+<title>A_TI_PROD</title>
+<ellipse fill="none" stroke="black" cx="984" cy="-18" rx="54.06" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="984" y="-15.62" font-family="Segoe UI" font-size="10.00">product_id (FK)</text>
+</g>
+
+<g id="edge61" class="edge">
+<title>TRANSACTION_ITEMS--A_TI_PROD</title>
+<path fill="none" stroke="#999999" d="M1165.02,-98.1C1121.93,-79.26 1055.02,-50.03 1015.76,-32.88" />
+</g>
+
+<g id="node10" class="node">
+<title>STOCK_AUDIT_LOGS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M1787,-135C1787,-135 1667,-135 1667,-135 1661,-135 1655,-129 1655,-123 1655,-123 1655,-111 1655,-111 1655,-105 1661,-99 1667,-99 1667,-99 1787,-99 1787,-99 1793,-99 1799,-105 1799,-111 1799,-111 1799,-123 1799,-123 1799,-129 1793,-135 1787,-135" />
+<text xml:space="preserve" text-anchor="middle" x="1727" y="-114.62" font-family="Segoe UI" font-size="10.00">STOCK_AUDIT_LOGS</text>
+</g>
+
+<g id="node60" class="node">
+<title>A_SL_ID</title>
+<ellipse fill="none" stroke="black" cx="1727" cy="-18" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="1722.88" y="-16.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge62" class="edge">
+<title>STOCK_AUDIT_LOGS--A_SL_ID</title>
+<path fill="none" stroke="#999999" d="M1727,-98.21C1727,-80.6 1727,-53.81 1727,-36.35" />
+</g>
+
+<g id="node61" class="node">
+<title>A_SL_PROD</title>
+<ellipse fill="none" stroke="black" cx="1835" cy="-18" rx="41.18" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1835" y="-15.62" font-family="Segoe UI" font-size="10.00">product_id</text>
+</g>
+
+<g id="edge63" class="edge">
+<title>STOCK_AUDIT_LOGS--A_SL_PROD</title>
+<path fill="none" stroke="#999999" d="M1746.81,-98.21C1767.03,-80.05 1798.11,-52.14 1817.46,-34.75" />
+</g>
+
+<g id="node62" class="node">
+<title>A_SL_TYPE</title>
+<ellipse fill="none" stroke="black" cx="1614" cy="-18" rx="46.43" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="1614" y="-15.62" font-family="Segoe UI" font-size="10.00">change_type</text>
+</g>
+
+<g id="edge64" class="edge">
+<title>STOCK_AUDIT_LOGS--A_SL_TYPE</title>
+<path fill="none" stroke="#999999" d="M1706.27,-98.21C1685.12,-80.05 1652.6,-52.14 1632.35,-34.75" />
+</g>
+
+<g id="node11" class="node">
+<title>USER_LOGIN_LOGS</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M2338.4,-638.25C2338.4,-638.25 2225.6,-638.25 2225.6,-638.25 2219.6,-638.25 2213.6,-632.25 2213.6,-626.25 2213.6,-626.25 2213.6,-614.25 2213.6,-614.25 2213.6,-608.25 2219.6,-602.25 2225.6,-602.25 2225.6,-602.25 2338.4,-602.25 2338.4,-602.25 2344.4,-602.25 2350.4,-608.25 2350.4,-614.25 2350.4,-614.25 2350.4,-626.25 2350.4,-626.25 2350.4,-632.25 2344.4,-638.25 2338.4,-638.25" />
+<text xml:space="preserve" text-anchor="middle" x="2282" y="-617.88" font-family="Segoe UI" font-size="10.00">USER_LOGIN_LOGS</text>
+</g>
+
+<g id="node63" class="node">
+<title>A_LL_ID</title>
+<ellipse fill="none" stroke="black" cx="2390" cy="-491" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="2385.88" y="-489.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge65" class="edge">
+<title>USER_LOGIN_LOGS--A_LL_ID</title>
+<path fill="none" stroke="#999999" d="M2297.24,-601.29C2318.64,-576.08 2357.2,-530.65 2377.19,-507.09" />
+</g>
+
+<g id="node64" class="node">
+<title>A_LL_USER</title>
+<ellipse fill="none" stroke="black" cx="2170" cy="-491" rx="30.69" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2170" y="-488.62" font-family="Segoe UI" font-size="10.00">user_id</text>
+</g>
+
+<g id="edge66" class="edge">
+<title>USER_LOGIN_LOGS--A_LL_USER</title>
+<path fill="none" stroke="#999999" d="M2266.19,-601.29C2244.12,-576.21 2204.45,-531.14 2183.62,-507.48" />
+</g>
+
+<g id="node65" class="node">
+<title>A_LL_TYPE</title>
+<ellipse fill="none" stroke="black" cx="2282" cy="-491" rx="41.18" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="2282" y="-488.62" font-family="Segoe UI" font-size="10.00">event_type</text>
+</g>
+
+<g id="edge67" class="edge">
+<title>USER_LOGIN_LOGS--A_LL_TYPE</title>
+<path fill="none" stroke="#999999" d="M2282,-601.29C2282,-576.9 2282,-533.59 2282,-509.46" />
+</g>
+
+<g id="node12" class="node">
+<title>DAILY_SALES_ARCH</title>
+<path fill="#dcebfa" stroke="black" stroke-width="2" d="M372.2,-135C372.2,-135 237.8,-135 237.8,-135 231.8,-135 225.8,-129 225.8,-123 225.8,-123 225.8,-111 225.8,-111 225.8,-105 231.8,-99 237.8,-99 237.8,-99 372.2,-99 372.2,-99 378.2,-99 384.2,-105 384.2,-111 384.2,-111 384.2,-123 384.2,-123 384.2,-129 378.2,-135 372.2,-135" />
+<text xml:space="preserve" text-anchor="middle" x="305" y="-114.62" font-family="Segoe UI" font-size="10.00">DAILY_SALES_ARCHIVAL</text>
+</g>
+
+<g id="node66" class="node">
+<title>A_DA_ID</title>
+<ellipse fill="none" stroke="black" cx="233" cy="-18" rx="27" ry="18" />
+<text xml:space="preserve" text-anchor="start" x="228.88" y="-16.62" font-family="Segoe UI" text-decoration="underline" font-size="10.00">id</text>
+</g>
+
+<g id="edge68" class="edge">
+<title>DAILY_SALES_ARCH--A_DA_ID</title>
+<path fill="none" stroke="#999999" d="M291.79,-98.21C278.23,-79.94 257.35,-51.8 244.46,-34.44" />
+</g>
+
+<g id="node67" class="node">
+<title>A_DA_DATE</title>
+<ellipse fill="none" stroke="black" cx="340" cy="-18" rx="39.75" ry="18" />
+<text xml:space="preserve" text-anchor="middle" x="340" y="-15.62" font-family="Segoe UI" font-size="10.00">sales_date</text>
+</g>
+
+<g id="edge69" class="edge">
+<title>DAILY_SALES_ARCH--A_DA_DATE</title>
+<path fill="none" stroke="#999999" d="M311.42,-98.21C317.81,-80.49 327.56,-53.48 333.86,-36.03" />
+</g>
+
+<g id="edge2" class="edge">
+<title>R_CLASSIFIES--PRODUCTS</title>
+<path fill="none" stroke="#444444" d="M2040,-472.44C2040,-443.6 2040,-386.49 2040,-357.41" />
+<path fill="none" stroke="#444444" d="M2040,-472.44C2040,-443.6 2040,-386.49 2040,-357.41" transform="translate(-2.500,0.000)" />
+<text xml:space="preserve" text-anchor="middle" x="2043.38" y="-403.32" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge4" class="edge">
+<title>R_SUPPLIES--PRODUCTS</title>
+<path fill="none" stroke="#444444" d="M1475.73,-479.06C1489.74,-471.27 1509.57,-461.07 1528,-454.5 1689.55,-396.94 1890.37,-361.85 1985.35,-347.3" />
+<text xml:space="preserve" text-anchor="middle" x="1766.3" y="-403.32" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge6" class="edge">
+<title>R_HANDLES--TRANSACTIONS</title>
+<path fill="none" stroke="#444444" d="M816.76,-668.93C813.3,-628.93 801.05,-527.97 762,-454.5 740.94,-414.87 703.04,-378.28 679,-357.45" />
+<path fill="none" stroke="#444444" d="M816.76,-668.93C813.3,-628.93 801.05,-527.97 762,-454.5 740.94,-414.87 703.04,-378.28 679,-357.45" transform="translate(-2.286,-1.011)" />
+<text xml:space="preserve" text-anchor="middle" x="805.4" y="-562.7" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge8" class="edge">
+<title>R_CONFIRMS--KIOSK_ORDERS</title>
+<path fill="none" stroke="#444444" d="M417.09,-737.33C407.88,-712.51 390.15,-664.76 380.56,-638.91" />
+<text xml:space="preserve" text-anchor="middle" x="407.7" y="-685.08" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge10" class="edge">
+<title>R_PLACES--KIOSK_ORDERS</title>
+<path fill="none" stroke="#444444" d="M289.71,-739.62C306.78,-715.64 342.18,-665.93 361.22,-639.19" />
+<path fill="none" stroke="#444444" d="M289.71,-739.62C306.78,-715.64 342.18,-665.93 361.22,-639.19" transform="translate(-2.036,1.450)" />
+<text xml:space="preserve" text-anchor="middle" x="341.56" y="-685.08" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge12" class="edge">
+<title>R_CONTAINS_K--KIOSK_ORDER_ITEMS</title>
+<path fill="none" stroke="#444444" d="M149.24,-387.85C156.96,-351.82 179.38,-265.35 226,-209.75 249.33,-181.92 260.86,-178.36 295,-166 393.14,-130.47 514.44,-120.68 590.28,-118.29" />
+<path fill="none" stroke="#444444" d="M149.24,-387.85C156.96,-351.82 179.38,-265.35 226,-209.75 249.33,-181.92 260.86,-178.36 295,-166 393.14,-130.47 514.44,-120.68 590.28,-118.29" transform="translate(-1.304,2.133)" />
+<text xml:space="preserve" text-anchor="middle" x="187.68" y="-280.95" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge14" class="edge">
+<title>R_SELECTED--KIOSK_ORDER_ITEMS</title>
+<path fill="none" stroke="#444444" d="M1261.86,-213.42C1243.36,-198.98 1211.5,-176.57 1180,-166 1099.56,-139.01 857.86,-125.76 735.56,-120.63" />
+<path fill="none" stroke="#444444" d="M1261.86,-213.42C1243.36,-198.98 1211.5,-176.57 1180,-166 1099.56,-139.01 857.86,-125.76 735.56,-120.63" transform="translate(-0.434,-2.462)" />
+<text xml:space="preserve" text-anchor="middle" x="1212.22" y="-170.2" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge16" class="edge">
+<title>R_CONVERTED--TRANSACTIONS</title>
+<path fill="none" stroke="#444444" d="M667.79,-455.47C664.95,-424.92 660.91,-381.57 658.67,-357.45" />
+<text xml:space="preserve" text-anchor="middle" x="671.17" y="-403.32" font-family="Segoe UI" font-size="9.00">0..1</text>
+</g>
+
+<g id="edge18" class="edge">
+<title>R_CONTAINS_T--TRANSACTION_ITEMS</title>
+<path fill="none" stroke="#444444" d="M1126.53,-212.98C1142.88,-193.43 1172.85,-157.62 1190.94,-135.99" />
+<path fill="none" stroke="#444444" d="M1126.53,-212.98C1142.88,-193.43 1172.85,-157.62 1190.94,-135.99" transform="translate(-1.917,1.604)" />
+<text xml:space="preserve" text-anchor="middle" x="1166.6" y="-170.2" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge20" class="edge">
+<title>R_SOLD_AS--TRANSACTION_ITEMS</title>
+<path fill="none" stroke="#444444" d="M1579.07,-213.14C1566.79,-198.88 1545.49,-177.06 1522,-166 1480.08,-146.27 1358.38,-131.85 1278.82,-124.22" />
+<path fill="none" stroke="#444444" d="M1579.07,-213.14C1566.79,-198.88 1545.49,-177.06 1522,-166 1480.08,-146.27 1358.38,-131.85 1278.82,-124.22" transform="translate(-0.710,-2.397)" />
+<text xml:space="preserve" text-anchor="middle" x="1544.51" y="-170.2" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge24" class="edge">
+<title>R_LOG_STOCK--STOCK_AUDIT_LOGS</title>
+<path fill="none" stroke="#444444" d="M1731.2,-209.28C1730.27,-189.1 1728.75,-156.1 1727.82,-135.79" />
+<text xml:space="preserve" text-anchor="middle" x="1733.02" y="-170.2" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge22" class="edge">
+<title>R_LOG_SALE--STOCK_AUDIT_LOGS</title>
+<path fill="none" stroke="#444444" d="M1453.61,-212.66C1465.94,-198.64 1486.73,-177.6 1509.25,-166 1554.33,-142.77 1610.29,-130.75 1654.19,-124.54" />
+<text xml:space="preserve" text-anchor="middle" x="1512.62" y="-170.2" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge26" class="edge">
+<title>R_LOGIN--USER_LOGIN_LOGS</title>
+<path fill="none" stroke="#444444" d="M1551.3,-747.66C1665.75,-727.86 2053.63,-660.76 2212.88,-633.21" />
+<text xml:space="preserve" text-anchor="middle" x="1994.65" y="-685.08" font-family="Segoe UI" font-size="9.00">N</text>
+</g>
+
+<g id="edge28" class="edge">
+<title>R_ARCHIVE--DAILY_SALES_ARCH</title>
+<path fill="none" stroke="#444444" d="M305,-209.28C305,-189.1 305,-156.1 305,-135.79" />
+<text xml:space="preserve" text-anchor="middle" x="307.25" y="-170.2" font-family="Segoe UI" font-size="9.00">1</text>
+</g>
+</g>
+</svg>

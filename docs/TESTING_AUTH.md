@@ -75,8 +75,8 @@ php tests\http_security_tests.php
 | ID | Steps | Expected result |
 | --- | --- | --- |
 | AUTH-01 | Open `index.php` while signed out | Redirect to `login.php` with the "Please sign in to continue." flash |
-| AUTH-02 | Log in as `manager1` / `admin123` | Dashboard; "Welcome back, Manager One."; Inventory + Analytics in the sidebar |
-| AUTH-03 | Log in as `cashier1` / `admin123` | Kiosk waiting count and completed sales only; sidebar shows POS terminal + Kiosk queue |
+| AUTH-02 | Log in as `manager1` / `admin123` (Bashar Islam) | Dashboard; "Welcome back, Bashar Islam."; Inventory + Analytics in the sidebar |
+| AUTH-03 | Log in as `cashier1` / `admin123` (Rakib Hossain) | Kiosk waiting count and completed sales only; sidebar shows POS terminal + Kiosk queue |
 | AUTH-04 | As cashier, open `inventory/products.php`, `reports/sales.php`, `logs/stock_audit.php`, `logs/login_logs.php`, `admin/db_status.php` | Styled 403 page on every URL |
 | AUTH-05 | Submit a wrong password | "Invalid username or password."; after 3 failures a warning that 2 / 1 attempts are left |
 | AUTH-06 | Submit an unknown username | Same generic message; `failed_login` row with `user_id = NULL` |

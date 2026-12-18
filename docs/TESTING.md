@@ -12,8 +12,8 @@ XAMPP (Apache + MariaDB). Demo accounts use password `admin123`.
 
 | Fact | Expected value |
 | --- | --- |
-| Users | `admin` (admin), `cashier1` (cashier), `manager1` (manager) |
-| Products | 5 active products |
+| Users | Imrul Kader (`admin`), Rakib Hossain (`cashier1`), Bashar Islam (`manager1`) |
+| Products | 15 active products across 5 categories and 3 suppliers |
 | Low-stock view | `Potato Chips 90g` (id 3, stock 7, min 10) is low; others healthy |
 | Seed sale | 1 completed transaction: 2 units mineral water + 1 chips sold (stock after seed: water 118, chips 7) |
 | Seed audit rows | 2 `sale` rows in `stock_audit_logs` |
@@ -27,8 +27,8 @@ XAMPP (Apache + MariaDB). Demo accounts use password `admin123`.
 | ID | Steps | Expected result |
 | --- | --- | --- |
 | AUTH-01 | Open `index.php` while signed out | Redirect to `login.php` with "Please sign in to continue." flash |
-| AUTH-02 | Log in as `manager1` / `admin123` | Redirect to dashboard; flash "Welcome back, Manager One."; sidebar shows Inventory + Analytics sections |
-| AUTH-03 | Log in as `cashier1` / `admin123` | Dashboard shows only kiosk waiting count + completed sales today; sidebar shows POS terminal and Kiosk queue only |
+| AUTH-02 | Log in as `manager1` / `admin123` (Bashar Islam) | Redirect to dashboard; flash "Welcome back, Bashar Islam."; sidebar shows Inventory + Analytics sections |
+| AUTH-03 | Log in as `cashier1` / `admin123` (Rakib Hossain) | Dashboard shows only kiosk waiting count + completed sales today; sidebar shows POS terminal and Kiosk queue only |
 | AUTH-04 | As cashier, open `inventory/products.php`, `reports/sales.php`, `logs/stock_audit.php`, `logs/login_logs.php` directly | Styled **403 Access denied** page on every URL |
 | AUTH-05 | Submit login with wrong password | Generic "Invalid username or password."; new `failed_login` row in `user_login_logs` with IP and browser |
 | AUTH-06 | Submit login with unknown username | Same generic message; `failed_login` row with `user_id = NULL` |
@@ -51,7 +51,7 @@ ORDER BY id DESC LIMIT 3;
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| INV-01 | Products page loads with seed data | 5 products listed; search, category, supplier, status, stock filters all return correct subsets; Reset link appears only with filters |
+| INV-01 | Products page loads with seed data | 15 products listed; search, category, supplier, status, stock filters all return correct subsets; Reset link appears only with filters |
 | INV-02 | Add product with valid data and opening stock `15` | Flash success; product appears in list; `stock_qty = 15`; a new `restock` audit row for the new product exists with before 0 → after 15 (written by trigger) |
 | INV-03 | Add product with duplicate SKU or barcode | Form redisplays with error "That SKU or barcode is already used…"; no row inserted; transaction rolled back |
 | INV-04 | Add product with selling price below cost price | Validation error on price field; no insert |
