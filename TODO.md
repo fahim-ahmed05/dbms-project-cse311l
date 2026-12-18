@@ -57,7 +57,7 @@ Backup of the old version: branch `lab-notes-version` (commit 45ed69a).
 ## 8. Docs
 - [x] Update `AGENTS.md` rules (no triggers, no procedures)
 - [x] Update `SCHEMA.md`, `proposal.md`, `README.md`, `docs/*`
-- [ ] Final `git status` check
+- [x] Final `git status` check
 
 ## Progress log
 - 2026-12-18: created branch and this file; old version backed up.
