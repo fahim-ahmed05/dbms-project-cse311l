@@ -134,7 +134,7 @@ timeout /t 1 /nobreak >nul
 goto wait_mysql
 
 :mysql_ready
-for %%F in (pos_analytics_logs_db.sql pos_store_db.sql analytics_routines.sql seed_data.sql) do (
+for %%F in (pos_analytics_logs_db.sql pos_store_db.sql seed_data.sql) do (
     set "IMPORT_FILE=%%F"
     echo Importing sql\%%F ...
     "%MYSQL%" --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4 < "%ROOT%\sql\%%F"

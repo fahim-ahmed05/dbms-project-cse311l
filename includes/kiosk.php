@@ -1,45 +1,32 @@
 <?php
 /**
- * Public kiosk session & cart helpers.
+ * Kiosk session and cart functions.
  *
- * Owner: Ariful Anam Afridi (kiosk UI, cart AJAX, counter queue, POS).
+ * A kiosk customer does not log in. The browser keeps a random token in a
+ * cookie, and kiosk_sessions stores that token. Cart rows are kept in
+ * kiosk_order_items. Building a cart never changes products.stock_qty; stock
+ * is only reduced by counter/process.php when the cashier confirms the order.
  *
- * Rules enforced here (AGENTS.md §5):
- *   - A kiosk is anonymous: identity is `kiosk_sessions.session_token`, kept in
- *     an HttpOnly cookie and mirrored to localStorage by the browser.
- *   - Cart rows live in `kiosk_order_items` and NEVER touch `products.stock_qty`.
- *   - The browser sends only product_id + quantity. Every price is read from
- *     `products.price` here, never from the request.
- *   - Submission is delegated to `sp_submit_kiosk_order`; confirmation to
- *     `sp_confirm_kiosk_order` (see counter/process.php). Neither is wrapped in
- *     a PHP transaction because both procedures own theirs.
+ * The browser sends a product id and a quantity. The price is always read from
+ * the products table.
  */
 
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__));
 }
 
-/** Cookie that carries the kiosk session token. */
 const KIOSK_COOKIE_NAME = 'pos_kiosk_token';
-
-/** Lifetime of one anonymous kiosk session (seconds). */
 const KIOSK_SESSION_LIFETIME = 7200;
-
-/** Largest quantity a customer may put on a single line. */
 const KIOSK_MAX_LINE_QTY = 99;
 
 /**
- * A user-facing kiosk problem. The message is safe to show on screen.
+ * A kiosk problem with a message that is safe to show to the customer.
  */
 class KioskError extends RuntimeException
 {
 }
 
-/**
- * Accept only a 64-character lowercase hex token.
- *
- * @param mixed $value
- */
+/** Accept only a 64 character hex token. */
 function kiosk_normalize_token($value): string
 {
     if (!is_string($value)) {
@@ -51,10 +38,7 @@ function kiosk_normalize_token($value): string
     return preg_match('/^[a-f0-9]{64}$/', $value) === 1 ? $value : '';
 }
 
-/**
- * Kiosk token sent by this browser: header first (localStorage mirror), then
- * the HttpOnly cookie.
- */
+/** Token sent by this browser: header first, then cookie. */
 function kiosk_token_from_request(): string
 {
     foreach ([$_SERVER['HTTP_X_KIOSK_TOKEN'] ?? '', $_COOKIE[KIOSK_COOKIE_NAME] ?? ''] as $candidate) {
@@ -67,49 +51,35 @@ function kiosk_token_from_request(): string
     return '';
 }
 
-/**
- * Persist the token in a hardened cookie. Called before any output is sent.
- */
+/** Save the token in a cookie. */
 function kiosk_set_token_cookie(string $token): void
 {
     if (headers_sent()) {
         return;
     }
 
-    setcookie(KIOSK_COOKIE_NAME, $token, [
-        'expires'  => time() + KIOSK_SESSION_LIFETIME,
-        'path'     => '/',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-
+    setcookie(KIOSK_COOKIE_NAME, $token, time() + KIOSK_SESSION_LIFETIME, '/');
     $_COOKIE[KIOSK_COOKIE_NAME] = $token;
 }
 
 /**
- * Resume the browser's active kiosk session, or create a fresh anonymous one.
- *
- * @return array{id:int,session_token:string,created_at:string,expires_at:?string,status:string}
+ * Resume this browser's kiosk session, or create a new one.
  */
 function kiosk_session(bool $create = true): ?array
 {
-    $store = db_store();
     $token = kiosk_token_from_request();
 
     if ($token !== '') {
-        $stmt = $store->prepare(
+        $session = db_row(
             "SELECT id, session_token, created_at, expires_at, status
                FROM kiosk_sessions
-              WHERE session_token = ?
+              WHERE session_token = " . db_escape($token) . "
                 AND status = 'active'
                 AND (expires_at IS NULL OR expires_at > NOW())
               LIMIT 1"
         );
-        $stmt->execute([$token]);
-        $session = $stmt->fetch();
 
-        if ($session !== false) {
+        if ($session !== null) {
             kiosk_set_token_cookie($token);
 
             return $session;
@@ -121,304 +91,243 @@ function kiosk_session(bool $create = true): ?array
     }
 
     $token = bin2hex(random_bytes(32));
-    $expiresAt = date('Y-m-d H:i:s', time() + KIOSK_SESSION_LIFETIME);
+    $expires = date('Y-m-d H:i:s', time() + KIOSK_SESSION_LIFETIME);
 
-    $store->prepare(
-        'INSERT INTO kiosk_sessions (session_token, expires_at, status)
-         VALUES (?, ?, ?)'
-    )->execute([$token, $expiresAt, 'active']);
+    $id = db_insert(
+        "INSERT INTO kiosk_sessions (session_token, expires_at, status)
+         VALUES (" . db_escape($token) . ', ' . db_escape($expires) . ", 'active')"
+    );
 
     kiosk_set_token_cookie($token);
 
-    $stmt = $store->prepare(
-        'SELECT id, session_token, created_at, expires_at, status
-           FROM kiosk_sessions WHERE id = ? LIMIT 1'
-    );
-    $stmt->execute([(int)$store->lastInsertId()]);
-
-    return $stmt->fetch() ?: null;
+    return db_row('SELECT id, session_token, created_at, expires_at, status
+                     FROM kiosk_sessions WHERE id = ' . $id . ' LIMIT 1');
 }
 
-/**
- * One kiosk order row by primary key.
- */
+/** One kiosk order by id. */
 function kiosk_order_by_id(int $orderId): ?array
 {
-    $stmt = db_store()->prepare(
+    return db_row(
         'SELECT id, session_id, order_no, status, created_at, submitted_at,
                 confirmed_at, confirmed_by, total_amount
-           FROM kiosk_orders WHERE id = ? LIMIT 1'
+           FROM kiosk_orders WHERE id = ' . $orderId . ' LIMIT 1'
     );
-    $stmt->execute([$orderId]);
-
-    return $stmt->fetch() ?: null;
 }
 
-/**
- * The cart the customer is still building for this kiosk session, if any.
- */
+/** The cart this session is still building, if there is one. */
 function kiosk_current_order(int $sessionId, bool $create = false): ?array
 {
-    $stmt = db_store()->prepare(
+    $order = db_row(
         "SELECT id, session_id, order_no, status, created_at, submitted_at,
                 confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
-          WHERE session_id = ? AND status = 'building'
+          WHERE session_id = " . $sessionId . " AND status = 'building'
           ORDER BY id DESC
           LIMIT 1"
     );
-    $stmt->execute([$sessionId]);
-    $order = $stmt->fetch();
 
-    if ($order !== false) {
+    if ($order !== null) {
         return $order;
     }
 
     return $create ? kiosk_new_order($sessionId) : null;
 }
 
-/**
- * Most recent order of any status for this session (used to restore a
- * submitted order on the kiosk screen; confirmed/cancelled orders are done).
- */
+/** The most recent order of this session. */
 function kiosk_latest_order(int $sessionId): ?array
 {
-    $stmt = db_store()->prepare(
+    return db_row(
         'SELECT id, session_id, order_no, status, created_at, submitted_at,
                 confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
-          WHERE session_id = ?
+          WHERE session_id = ' . $sessionId . '
           ORDER BY id DESC
           LIMIT 1'
     );
-    $stmt->execute([$sessionId]);
-
-    return $stmt->fetch() ?: null;
 }
 
-/**
- * A specific order, but only when it belongs to this kiosk session.
- */
+/** An order that belongs to this session. */
 function kiosk_order_for_session(int $orderId, int $sessionId): ?array
 {
-    $stmt = db_store()->prepare(
+    return db_row(
         'SELECT id, session_id, order_no, status, created_at, submitted_at,
                 confirmed_at, confirmed_by, total_amount
            FROM kiosk_orders
-          WHERE id = ? AND session_id = ?
+          WHERE id = ' . $orderId . ' AND session_id = ' . $sessionId . '
           LIMIT 1'
     );
-    $stmt->execute([$orderId, $sessionId]);
-
-    return $stmt->fetch() ?: null;
 }
 
 /**
- * Start a fresh `building` order (or return the one already open).
+ * Start a new cart, or return the one already open.
  *
- * `kiosk_orders.order_no` is NOT NULL UNIQUE, so a temporary unique value is
- * written first and then replaced by the human-readable `K-000123` number. The
- * submit procedure keeps a non-empty order number as it is.
+ * The order number is only known after the row has an id, so a temporary
+ * number is inserted first and replaced with K-000123 straight after.
  */
 function kiosk_new_order(int $sessionId): array
 {
-    return db_transaction(static function (PDO $pdo) use ($sessionId): array {
-        $stmt = $pdo->prepare(
-            "SELECT id FROM kiosk_orders
-              WHERE session_id = ? AND status = 'building'
-              ORDER BY id DESC LIMIT 1"
-        );
-        $stmt->execute([$sessionId]);
-        $existingId = $stmt->fetchColumn();
+    $existing = kiosk_current_order($sessionId, false);
+    if ($existing !== null) {
+        return $existing;
+    }
 
-        if ($existingId !== false) {
-            $order = kiosk_order_by_id((int)$existingId);
-            if ($order !== null) {
-                return $order;
-            }
-        }
+    $temporary = 'P' . bin2hex(random_bytes(8));
 
-        $temporary = 'P' . bin2hex(random_bytes(8));
+    $orderId = db_insert(
+        "INSERT INTO kiosk_orders (session_id, order_no, status, total_amount)
+         VALUES (" . $sessionId . ', ' . db_escape($temporary) . ", 'building', 0.00)"
+    );
 
-        $pdo->prepare(
-            "INSERT INTO kiosk_orders (session_id, order_no, status, total_amount)
-             VALUES (?, ?, 'building', 0.00)"
-        )->execute([$sessionId, $temporary]);
+    db_query(
+        "UPDATE kiosk_orders
+            SET order_no = CONCAT('K-', LPAD(id, 6, '0'))
+          WHERE id = " . $orderId
+    );
 
-        $orderId = (int)$pdo->lastInsertId();
+    $order = kiosk_order_by_id($orderId);
+    if ($order === null) {
+        throw new KioskError('Could not start a new kiosk order. Please try again.');
+    }
 
-        $pdo->prepare(
-            "UPDATE kiosk_orders
-                SET order_no = CONCAT('K-', LPAD(id, 6, '0'))
-              WHERE id = ?"
-        )->execute([$orderId]);
-
-        $order = kiosk_order_by_id($orderId);
-        if ($order === null) {
-            throw new KioskError('Could not start a new kiosk order. Please try again.');
-        }
-
-        return $order;
-    });
+    return $order;
 }
 
-/**
- * Cart lines with the live product row (stock is used for validation only).
- *
- * @return array<int, array<string, mixed>>
- */
+/** Cart lines joined with the product row. */
 function kiosk_cart_items(int $orderId): array
 {
-    $stmt = db_store()->prepare(
+    return db_rows(
         'SELECT koi.id, koi.product_id, koi.quantity, koi.unit_price,
                 p.sku, p.name, p.stock_qty, p.is_active
            FROM kiosk_order_items koi
            JOIN products p ON p.id = koi.product_id
-          WHERE koi.order_id = ?
+          WHERE koi.order_id = ' . $orderId . '
           ORDER BY koi.id'
     );
-    $stmt->execute([$orderId]);
-
-    return $stmt->fetchAll();
 }
 
-/**
- * Keep `kiosk_orders.total_amount` in step with the cart. The confirmation
- * procedure re-computes the real total from the line snapshots, so this column
- * is only the figure shown to the customer and the cashier queue.
- */
-function kiosk_sync_total(PDO $pdo, int $orderId): void
+/** Keep the total shown on the kiosk in step with the cart. */
+function kiosk_sync_total(int $orderId): void
 {
-    $pdo->prepare(
+    db_query(
         'UPDATE kiosk_orders
             SET total_amount = COALESCE(
                 (SELECT SUM(unit_price * quantity)
                    FROM kiosk_order_items
-                  WHERE order_id = ?), 0)
-          WHERE id = ?'
-    )->execute([$orderId, $orderId]);
+                  WHERE order_id = ' . $orderId . '), 0)
+          WHERE id = ' . $orderId
+    );
 }
 
-/**
- * Add units of one product to the open cart. The price always comes from the
- * products table, never from the browser.
- */
+/** Add units of one product to the cart. */
 function kiosk_add_item(int $orderId, int $productId, int $quantity): void
 {
     if ($quantity < 1 || $quantity > KIOSK_MAX_LINE_QTY) {
         throw new KioskError('Choose a quantity between 1 and ' . KIOSK_MAX_LINE_QTY . '.');
     }
 
-    db_transaction(static function (PDO $pdo) use ($orderId, $productId, $quantity): void {
-        $stmt = $pdo->prepare(
-            'SELECT id, name, price, stock_qty, is_active FROM products WHERE id = ? LIMIT 1'
+    $product = db_row(
+        'SELECT id, name, price, stock_qty, is_active FROM products
+          WHERE id = ' . $productId . ' LIMIT 1'
+    );
+
+    if ($product === null) {
+        throw new KioskError('That product is no longer available.');
+    }
+    if ((int)$product['is_active'] !== 1) {
+        throw new KioskError('"' . $product['name'] . '" is not available today.');
+    }
+
+    $stock = (int)$product['stock_qty'];
+    if ($stock < 1) {
+        throw new KioskError('"' . $product['name'] . '" is out of stock.');
+    }
+
+    $existing = db_row(
+        'SELECT id, quantity FROM kiosk_order_items
+          WHERE order_id = ' . $orderId . ' AND product_id = ' . $productId . ' LIMIT 1'
+    );
+
+    $newQuantity = $quantity + ($existing !== null ? (int)$existing['quantity'] : 0);
+
+    if ($newQuantity > $stock) {
+        throw new KioskError('Only ' . $stock . ' unit(s) of "' . $product['name'] . '" are available.');
+    }
+
+    if ($existing !== null) {
+        db_query(
+            'UPDATE kiosk_order_items
+                SET quantity = ' . $newQuantity . ',
+                    unit_price = ' . db_escape($product['price']) . '
+              WHERE id = ' . (int)$existing['id']
         );
-        $stmt->execute([$productId]);
-        $product = $stmt->fetch();
-
-        if ($product === false) {
-            throw new KioskError('That product is no longer available.');
-        }
-        if ((int)$product['is_active'] !== 1) {
-            throw new KioskError('"' . $product['name'] . '" is not available today.');
-        }
-
-        $stock = (int)$product['stock_qty'];
-        if ($stock < 1) {
-            throw new KioskError('"' . $product['name'] . '" is out of stock.');
-        }
-
-        $stmt = $pdo->prepare(
-            'SELECT id, quantity FROM kiosk_order_items
-              WHERE order_id = ? AND product_id = ? LIMIT 1'
+    } else {
+        db_query(
+            "INSERT INTO kiosk_order_items (order_id, product_id, quantity, unit_price)
+             VALUES (" . $orderId . ', ' . $productId . ', ' . $quantity . ', '
+             . db_escape($product['price']) . ')'
         );
-        $stmt->execute([$orderId, $productId]);
-        $existing = $stmt->fetch();
+    }
 
-        $newQuantity = $quantity + ($existing !== false ? (int)$existing['quantity'] : 0);
-
-        if ($newQuantity > $stock) {
-            throw new KioskError('Only ' . $stock . ' unit(s) of "' . $product['name'] . '" are available.');
-        }
-
-        if ($existing !== false) {
-            $pdo->prepare(
-                'UPDATE kiosk_order_items SET quantity = ?, unit_price = ? WHERE id = ?'
-            )->execute([$newQuantity, $product['price'], (int)$existing['id']]);
-        } else {
-            $pdo->prepare(
-                'INSERT INTO kiosk_order_items (order_id, product_id, quantity, unit_price)
-                 VALUES (?, ?, ?, ?)'
-            )->execute([$orderId, $productId, $quantity, $product['price']]);
-        }
-
-        kiosk_sync_total($pdo, $orderId);
-    });
+    kiosk_sync_total($orderId);
 }
 
-/**
- * Set one cart line to an exact quantity (0 removes the line).
- */
+/** Set one cart line to an exact quantity. Zero removes the line. */
 function kiosk_set_item_quantity(int $orderId, int $itemId, int $quantity): void
 {
     if ($quantity < 0 || $quantity > KIOSK_MAX_LINE_QTY) {
         throw new KioskError('Choose a quantity between 0 and ' . KIOSK_MAX_LINE_QTY . '.');
     }
 
-    db_transaction(static function (PDO $pdo) use ($orderId, $itemId, $quantity): void {
-        $stmt = $pdo->prepare(
-            'SELECT koi.id, koi.product_id, p.name, p.price, p.stock_qty, p.is_active
-               FROM kiosk_order_items koi
-               JOIN products p ON p.id = koi.product_id
-              WHERE koi.id = ? AND koi.order_id = ?
-              LIMIT 1'
-        );
-        $stmt->execute([$itemId, $orderId]);
-        $item = $stmt->fetch();
+    $item = db_row(
+        'SELECT koi.id, koi.product_id, p.name, p.price, p.stock_qty, p.is_active
+           FROM kiosk_order_items koi
+           JOIN products p ON p.id = koi.product_id
+          WHERE koi.id = ' . $itemId . ' AND koi.order_id = ' . $orderId . '
+          LIMIT 1'
+    );
 
-        if ($item === false) {
-            throw new KioskError('That cart item no longer exists.');
-        }
+    if ($item === null) {
+        throw new KioskError('That cart item no longer exists.');
+    }
 
-        if ($quantity === 0) {
-            $pdo->prepare('DELETE FROM kiosk_order_items WHERE id = ?')->execute([$itemId]);
-            kiosk_sync_total($pdo, $orderId);
-            return;
-        }
+    if ($quantity === 0) {
+        db_query('DELETE FROM kiosk_order_items WHERE id = ' . $itemId);
+        kiosk_sync_total($orderId);
 
-        if ((int)$item['is_active'] !== 1) {
-            throw new KioskError('"' . $item['name'] . '" is not available today. Remove it from your cart.');
-        }
+        return;
+    }
 
-        $stock = (int)$item['stock_qty'];
-        if ($quantity > $stock) {
-            throw new KioskError('Only ' . $stock . ' unit(s) of "' . $item['name'] . '" are available.');
-        }
+    if ((int)$item['is_active'] !== 1) {
+        throw new KioskError('"' . $item['name'] . '" is not available today. Remove it from your cart.');
+    }
 
-        $pdo->prepare(
-            'UPDATE kiosk_order_items SET quantity = ?, unit_price = ? WHERE id = ?'
-        )->execute([$quantity, $item['price'], $itemId]);
+    $stock = (int)$item['stock_qty'];
+    if ($quantity > $stock) {
+        throw new KioskError('Only ' . $stock . ' unit(s) of "' . $item['name'] . '" are available.');
+    }
 
-        kiosk_sync_total($pdo, $orderId);
-    });
+    db_query(
+        'UPDATE kiosk_order_items
+            SET quantity = ' . $quantity . ',
+                unit_price = ' . db_escape($item['price']) . '
+          WHERE id = ' . $itemId
+    );
+
+    kiosk_sync_total($orderId);
 }
 
-/**
- * Empty the open cart (still no stock movement).
- */
+/** Empty the cart. Stock is not touched. */
 function kiosk_clear_cart(int $orderId): void
 {
-    db_transaction(static function (PDO $pdo) use ($orderId): void {
-        $pdo->prepare('DELETE FROM kiosk_order_items WHERE order_id = ?')->execute([$orderId]);
-        kiosk_sync_total($pdo, $orderId);
-    });
+    db_query('DELETE FROM kiosk_order_items WHERE order_id = ' . $orderId);
+    kiosk_sync_total($orderId);
 }
 
 /**
- * Send the open cart to the counter.
+ * Send the cart to the counter.
  *
- * Stock is still untouched: the procedure only assigns the order number and
- * flips the status to `submitted` (AGENTS.md §5 rule 1).
+ * Stock is still untouched here. The order becomes 'submitted' and appears in
+ * the cashier queue.
  */
 function kiosk_submit_order(int $orderId, int $sessionId): array
 {
@@ -435,17 +344,14 @@ function kiosk_submit_order(int $orderId, int $sessionId): array
         throw new KioskError('Add at least one item before sending your order.');
     }
 
-    // Refresh the price snapshot from the database, then re-read the lines.
-    db_transaction(static function (PDO $pdo) use ($orderId): void {
-        $pdo->prepare(
-            'UPDATE kiosk_order_items koi
-               JOIN products p ON p.id = koi.product_id
-                SET koi.unit_price = p.price
-              WHERE koi.order_id = ?'
-        )->execute([$orderId]);
-
-        kiosk_sync_total($pdo, $orderId);
-    });
+    // Refresh the price snapshot from the products table.
+    db_query(
+        'UPDATE kiosk_order_items koi
+           JOIN products p ON p.id = koi.product_id
+            SET koi.unit_price = p.price
+          WHERE koi.order_id = ' . $orderId
+    );
+    kiosk_sync_total($orderId);
 
     $items = kiosk_cart_items($orderId);
 
@@ -459,15 +365,11 @@ function kiosk_submit_order(int $orderId, int $sessionId): array
         }
     }
 
-    try {
-        // The procedure owns its transaction; never wrap this CALL in one.
-        $stmt = db_store()->prepare('CALL sp_submit_kiosk_order(?)');
-        $stmt->execute([$orderId]);
-        $stmt->closeCursor();
-    } catch (PDOException $e) {
-        error_log('sp_submit_kiosk_order failed: ' . $e->getMessage());
-        throw new KioskError('This order could not be sent to the counter. Please check your cart and try again.');
-    }
+    db_query(
+        "UPDATE kiosk_orders
+            SET status = 'submitted', submitted_at = NOW()
+          WHERE id = " . $orderId
+    );
 
     $updated = kiosk_order_for_session($orderId, $sessionId);
     if ($updated === null || $updated['status'] !== 'submitted') {
@@ -478,10 +380,7 @@ function kiosk_submit_order(int $orderId, int $sessionId): array
 }
 
 /**
- * JSON-friendly snapshot of the cart (or the last order) for the kiosk UI.
- *
- * @param array<int, array<string, mixed>> $items
- * @return array<string, mixed>
+ * Data for the kiosk JavaScript.
  */
 function kiosk_cart_payload(?array $order, array $items, array $session): array
 {
@@ -530,22 +429,6 @@ function kiosk_cart_payload(?array $order, array $items, array $session): array
             'total_units' => $units,
             'total'       => round($total, 2),
         ],
-        'csrf'        => csrf_token(),
         'server_time' => date('c'),
     ];
-}
-
-/**
- * CSRF check for the anonymous kiosk: accepts the token from the form body or
- * the `X-CSRF-Token` header.
- */
-function kiosk_verify_csrf(): bool
-{
-    $sent = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-    $known = $_SESSION['csrf_token'] ?? '';
-
-    return is_string($sent)
-        && is_string($known)
-        && $known !== ''
-        && hash_equals($known, $sent);
 }

@@ -1,14 +1,14 @@
 <?php
 /**
- * Counter — kiosk order queue.
+ * Counter - kiosk order queue.
  *
  * Owner: Ariful Anam Afridi.
  *
- * Polls `vw_kiosk_pending_orders` (submitted kiosk orders only). Cashiers open
- * an order in counter/process.php to confirm payment. Every index.php /
- * header.php URL for cashiers points here.
+ * Lists the kiosk orders that are waiting for payment (status 'submitted').
+ * Cashiers open an order in counter/process.php to confirm payment. Every
+ * index.php / header.php URL for cashiers points here.
  *
- * `?format=json` returns the same queue for the auto-refresh script.
+ * ?format=json returns the same queue for the auto-refresh script.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
@@ -35,6 +35,23 @@ function queue_wait_label(int $seconds): string
     return $hours . ' h' . ($remaining > 0 ? ' ' . $remaining . ' min' : '');
 }
 
+/**
+ * Kiosk orders that are waiting at the counter, with line and unit counts.
+ */
+function queue_pending_orders(): array
+{
+    return db_rows(
+        "SELECT ko.id, ko.order_no, ko.submitted_at, ko.total_amount,
+                COUNT(koi.id) AS item_count,
+                COALESCE(SUM(koi.quantity), 0) AS total_units
+           FROM kiosk_orders ko
+           LEFT JOIN kiosk_order_items koi ON koi.order_id = ko.id
+          WHERE ko.status = 'submitted'
+          GROUP BY ko.id, ko.order_no, ko.submitted_at, ko.total_amount
+          ORDER BY ko.submitted_at ASC, ko.id ASC"
+    );
+}
+
 // ---------------------------------------------------------------------
 // JSON feed for queue auto-refresh.
 // ---------------------------------------------------------------------
@@ -49,11 +66,7 @@ if (input_string($_GET, 'format') === 'json') {
     }
 
     try {
-        $rows = db_store()->query(
-            'SELECT id, order_no, submitted_at, total_amount, item_count, total_units
-               FROM vw_kiosk_pending_orders
-              ORDER BY submitted_at ASC, id ASC'
-        )->fetchAll();
+        $rows = queue_pending_orders();
 
         $now = time();
         $orders = [];
@@ -106,13 +119,8 @@ if (input_string($_GET, 'format') === 'json') {
 // HTML page.
 // ---------------------------------------------------------------------
 $user = require_role($allowedRoles);
-$store = db_store();
 
-$pending = $store->query(
-    'SELECT id, order_no, submitted_at, total_amount, item_count, total_units
-       FROM vw_kiosk_pending_orders
-      ORDER BY submitted_at ASC, id ASC'
-)->fetchAll();
+$pending = queue_pending_orders();
 
 $now = time();
 $pendingUnits = 0;
@@ -125,7 +133,7 @@ foreach ($pending as $index => $row) {
     }
 }
 
-$confirmedToday = $store->query(
+$confirmedToday = db_rows(
     "SELECT ko.id, ko.order_no, ko.confirmed_at, ko.total_amount,
             t.trans_no, u.full_name AS cashier_name
        FROM kiosk_orders ko
@@ -134,7 +142,7 @@ $confirmedToday = $store->query(
       WHERE ko.status = 'confirmed' AND DATE(ko.confirmed_at) = CURDATE()
       ORDER BY ko.confirmed_at DESC
       LIMIT 8"
-)->fetchAll();
+);
 
 $page_title = 'Kiosk order queue';
 $page_subtitle = 'Submitted customer carts waiting at the counter. Stock is not touched until you confirm payment.';
@@ -229,7 +237,7 @@ require __DIR__ . '/../includes/layout/header.php';
     <div class="card-header">
         <div>
             <h2>Confirmed at the counter today</h2>
-            <p>Latest kiosk orders converted into real sales by <code>sp_confirm_kiosk_order</code>.</p>
+            <p>Latest kiosk orders converted into real sales at the counter.</p>
         </div>
     </div>
 

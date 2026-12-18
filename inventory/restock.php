@@ -1,20 +1,16 @@
 <?php
 /**
- * Inventory — restock & stock adjustment.
+ * Inventory - restock & stock adjustment.
  *
- * Stock is changed ONLY by `UPDATE products SET stock_qty = stock_qty + ?`.
- * The database trigger trg_products_au then writes the movement to
- * pos_analytics_logs_db.stock_audit_logs in the same statement/transaction:
+ * When the manager applies a stock movement this page reads the current
+ * stock, checks that it cannot go below zero, updates products.stock_qty and
+ * writes a row to pos_analytics_logs_db.stock_audit_logs:
  *   increase -> change_type 'restock'
  *   decrease -> change_type 'manual_adjustment'
- * PHP never inserts an audit row itself (no double logging).
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
-
-$store = db_store();
-$logs = db_logs();
 
 $selectedId = (int)($_GET['product_id'] ?? $_POST['product_id'] ?? 0);
 $selectedMode = input_string($_GET, 'mode') === 'out' ? 'out' : 'in';
@@ -24,8 +20,6 @@ if (!preg_match('/^\d{1,7}$/', $selectedQty) || (int)$selectedQty < 1) {
 }
 
 if (is_post()) {
-    require_csrf();
-
     $productId = (int)($_POST['product_id'] ?? 0);
     $mode = input_string($_POST, 'mode');
     $qtyRaw = input_string($_POST, 'quantity');
@@ -46,55 +40,52 @@ if (is_post()) {
     $qty = (int)$qtyRaw;
     $delta = $mode === 'in' ? $qty : -$qty;
 
-    try {
-        $store->beginTransaction();
+    $product = db_row('SELECT id, name, stock_qty FROM products WHERE id = ' . $productId . ' LIMIT 1');
 
-        $stmt = $store->prepare('SELECT id, name, stock_qty FROM products WHERE id = ? FOR UPDATE');
-        $stmt->execute([$productId]);
-        $product = $stmt->fetch();
-
-        if (!$product) {
-            $store->rollBack();
-            flash('error', 'Product not found.');
-            redirect('inventory/restock.php');
-        }
-
-        $before = (int)$product['stock_qty'];
-        $after = $before + $delta;
-
-        if ($after < 0) {
-            $store->rollBack();
-            flash('error', 'Cannot remove ' . $qty . ' units of "' . $product['name'] . '": only ' . $before . ' in stock.');
-            redirect('inventory/restock.php?product_id=' . $productId . '&mode=out');
-        }
-
-        // Fires trg_products_au (stock audit log) inside the same transaction.
-        $upd = $store->prepare('UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?');
-        $upd->execute([$delta, $productId]);
-
-        $store->commit();
-
-        if ($mode === 'in') {
-            flash('success', 'Restocked "' . $product['name'] . '": +' . $qty . ' units. Stock is now ' . $after . '.');
-        } else {
-            flash('success', 'Stock adjusted for "' . $product['name'] . '": -' . $qty . ' units. Stock is now ' . $after . '.');
-        }
-        redirect('inventory/restock.php?product_id=' . $productId);
-    } catch (Throwable $e) {
-        if ($store->inTransaction()) {
-            $store->rollBack();
-        }
-        flash('error', 'Stock update failed. Please try again.');
-        redirect('inventory/restock.php?product_id=' . $productId);
+    if ($product === null) {
+        flash('error', 'Product not found.');
+        redirect('inventory/restock.php');
     }
+
+    $before = (int)$product['stock_qty'];
+    $after = $before + $delta;
+
+    if ($after < 0) {
+        flash('error', 'Cannot remove ' . $qty . ' units of "' . $product['name'] . '": only ' . $before . ' in stock.');
+        redirect('inventory/restock.php?product_id=' . $productId . '&mode=out');
+    }
+
+    db_query('UPDATE products SET stock_qty = ' . $after . ' WHERE id = ' . $productId);
+
+    db_query(
+        "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+            (product_id, product_name_snapshot, change_type, quantity_change,
+             stock_before, stock_after, reference_type, reference_id, notes)
+         VALUES ("
+        . $productId . ', '
+        . db_escape($product['name']) . ", '"
+        . ($mode === 'in' ? 'restock' : 'manual_adjustment') . "', "
+        . $delta . ', '
+        . $before . ', '
+        . $after . ", 'product', "
+        . $productId . ', '
+        . db_escape($mode === 'in' ? 'Stock received from supplier' : 'Manual stock adjustment') . ')'
+    );
+
+    if ($mode === 'in') {
+        flash('success', 'Restocked "' . $product['name'] . '": +' . $qty . ' units. Stock is now ' . $after . '.');
+    } else {
+        flash('success', 'Stock adjusted for "' . $product['name'] . '": -' . $qty . ' units. Stock is now ' . $after . '.');
+    }
+    redirect('inventory/restock.php?product_id=' . $productId);
 }
 
-$products = $store->query(
+$products = db_rows(
     'SELECT p.id, p.sku, p.name, p.stock_qty, p.min_stock_alert, p.is_active, c.name AS category_name
        FROM products p
        JOIN categories c ON c.id = p.category_id
       ORDER BY p.is_active DESC, p.name ASC'
-)->fetchAll();
+);
 
 $selectedProduct = null;
 foreach ($products as $p) {
@@ -104,16 +95,17 @@ foreach ($products as $p) {
     }
 }
 
-$recentMovements = $logs->query(
+$recentMovements = db_rows(
     'SELECT id, product_id, product_name_snapshot, change_type, quantity_change,
             stock_before, stock_after, reference_type, reference_id, created_at
        FROM stock_audit_logs
       ORDER BY id DESC
-      LIMIT 8'
-)->fetchAll();
+      LIMIT 8',
+    'logs'
+);
 
 $page_title = 'Restock & adjust';
-$page_subtitle = 'Receive shipments or write off damaged stock. Every change is audited automatically by the database.';
+$page_subtitle = 'Receive shipments or write off damaged stock. Every change is written to the audit log.';
 $active_nav = 'inventory.restock';
 $page_actions = '<a class="btn btn-secondary" href="' . e(base_url('inventory/low_stock.php')) . '">Low-stock alerts</a>'
               . '<a class="btn btn-secondary" href="' . e(base_url('logs/stock_audit.php')) . '">Open audit log</a>';
@@ -124,7 +116,7 @@ require __DIR__ . '/../includes/layout/header.php';
         <div class="card-header">
             <div>
                 <h2>Record a stock movement</h2>
-                <p>The trigger writes stock_before, stock_after and the change type to the audit database.</p>
+                <p>Saving writes the new stock and an audit row with stock_before, stock_after and the change type.</p>
             </div>
         </div>
 
@@ -138,7 +130,6 @@ require __DIR__ . '/../includes/layout/header.php';
         <?php endif; ?>
 
         <form method="post" action="<?= e(base_url('inventory/restock.php')) ?>">
-            <?= csrf_field() ?>
 
             <div class="form-group">
                 <label class="form-label" for="product_id">Product <span class="req">*</span></label>

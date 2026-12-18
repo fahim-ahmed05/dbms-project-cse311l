@@ -1,24 +1,22 @@
 <?php
 /**
- * POS terminal — direct counter sales for cashiers.
+ * POS terminal - direct counter sales for cashiers.
  *
  * Owner: Ariful Anam Afridi.
  *
  * The cart lives in the browser (localStorage) and sends only product ids and
- * quantities. Checkout re-reads every price and stock level from the database
- * inside one transaction, inserts `transactions` + `transaction_items`, and
- * lets the existing triggers deduct stock and write the audit row
- * (AGENTS.md §5 rules 2, 4, 10).
+ * quantities. On checkout the page reads every price and stock level from the
+ * database again, inserts the transaction and its items, reduces stock and
+ * writes the stock audit rows.
  */
 
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $allowedRoles = ['cashier', 'manager', 'admin'];
 $user = require_role($allowedRoles);
-$store = db_store();
 
 /**
- * User-safe checkout validation failure.
+ * Checkout validation error with a message that is safe to show.
  */
 class PosCheckoutError extends RuntimeException
 {
@@ -28,8 +26,6 @@ class PosCheckoutError extends RuntimeException
 // POST: complete a direct sale.
 // ---------------------------------------------------------------------
 if (is_post() && input_string($_POST, 'action') === 'checkout') {
-    require_csrf();
-
     $payment = input_string($_POST, 'payment_method');
     if (!in_array($payment, ['cash', 'card', 'mobile'], true)) {
         flash('error', 'Choose a payment method (cash, card or mobile).');
@@ -66,114 +62,97 @@ if (is_post() && input_string($_POST, 'action') === 'checkout') {
         }
     }
 
-    // Lock product rows in a stable order so concurrent sales cannot deadlock.
+    // Read the products from the database again so prices and stock are current.
     ksort($lines);
+    $ids = implode(',', array_keys($lines));
+
+    $products = [];
+    foreach (db_rows("SELECT id, sku, name, price, stock_qty, is_active
+                        FROM products WHERE id IN ($ids) ORDER BY id") as $row) {
+        $products[(int)$row['id']] = $row;
+    }
+
+    $total = 0.0;
+    $items = [];
 
     try {
-        $receipt = db_transaction(static function (PDO $pdo) use ($lines, $payment, $user): array {
-            $ids = array_keys($lines);
-            $placeholders = implode(',', array_fill(0, count($ids), '?'));
-
-            $stmt = $pdo->prepare(
-                "SELECT id, sku, name, price, stock_qty, is_active
-                   FROM products
-                  WHERE id IN ($placeholders)
-                  ORDER BY id
-                  FOR UPDATE"
-            );
-            $stmt->execute($ids);
-
-            $products = [];
-            foreach ($stmt->fetchAll() as $row) {
-                $products[(int)$row['id']] = $row;
+        foreach ($lines as $productId => $quantity) {
+            if (!isset($products[$productId])) {
+                throw new PosCheckoutError('A product in the cart no longer exists. Remove it and try again.');
             }
 
-            $total = 0.0;
-            $items = [];
+            $product = $products[$productId];
 
-            foreach ($lines as $productId => $quantity) {
-                if (!isset($products[$productId])) {
-                    throw new PosCheckoutError('A product in the cart no longer exists. Remove it and try again.');
-                }
-
-                $product = $products[$productId];
-
-                if ((int)$product['is_active'] !== 1) {
-                    throw new PosCheckoutError('"' . $product['name'] . '" is inactive and cannot be sold. Remove it from the cart.');
-                }
-
-                $stock = (int)$product['stock_qty'];
-                if ($stock < $quantity) {
-                    throw new PosCheckoutError(
-                        'Only ' . $stock . ' unit(s) of "' . $product['name'] . '" are in stock. Adjust the quantity and try again.'
-                    );
-                }
-
-                $price = (float)$product['price'];
-                $lineTotal = round($price * $quantity, 2);
-                $total += $lineTotal;
-
-                $items[] = [
-                    'product_id' => (int)$product['id'],
-                    'sku'        => (string)$product['sku'],
-                    'name'       => (string)$product['name'],
-                    'quantity'   => $quantity,
-                    'unit_price' => $price,
-                    'line_total' => $lineTotal,
-                ];
+            if ((int)$product['is_active'] !== 1) {
+                throw new PosCheckoutError('"' . $product['name'] . '" is inactive and cannot be sold. Remove it from the cart.');
             }
 
-            $total = round($total, 2);
-            $transNo = 'T-' . date('Ymd-His') . '-' . strtoupper(bin2hex(random_bytes(2)));
-
-            $pdo->prepare(
-                "INSERT INTO transactions
-                    (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
-                     total_amount, payment_method, trans_date, status)
-                 VALUES (?, ?, NULL, ?, 0.00, ?, ?, NOW(), 'completed')"
-            )->execute([$transNo, (int)$user['id'], $total, $total, $payment]);
-
-            $transactionId = (int)$pdo->lastInsertId();
-
-            // Inserts fire trg_transaction_items_bi / _ai: stock check,
-            // deduction and the audit row are all handled by the database.
-            $insertItem = $pdo->prepare(
-                'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price)
-                 VALUES (?, ?, ?, ?)'
-            );
-
-            foreach ($items as $item) {
-                $insertItem->execute([$transactionId, $item['product_id'], $item['quantity'], $item['unit_price']]);
+            $stock = (int)$product['stock_qty'];
+            if ($stock < $quantity) {
+                throw new PosCheckoutError(
+                    'Only ' . $stock . ' unit(s) of "' . $product['name'] . '" are in stock. Adjust the quantity and try again.'
+                );
             }
 
-            return [
-                'transaction_id' => $transactionId,
-                'trans_no'       => $transNo,
-                'items'          => $items,
-                'total'          => $total,
-                'payment_method' => $payment,
-                'cashier_name'   => (string)$user['full_name'],
-                'trans_date'     => date('Y-m-d H:i:s'),
+            $price = (float)$product['price'];
+            $lineTotal = round($price * $quantity, 2);
+            $total += $lineTotal;
+
+            $items[] = [
+                'product_id'  => (int)$product['id'],
+                'sku'         => (string)$product['sku'],
+                'name'        => (string)$product['name'],
+                'quantity'    => $quantity,
+                'unit_price'  => $price,
+                'line_total'  => $lineTotal,
+                'stock_before' => $stock,
             ];
-        });
+        }
     } catch (PosCheckoutError $e) {
         flash('error', $e->getMessage());
         redirect('pos.php');
-    } catch (Throwable $e) {
-        $message = $e->getMessage();
-        error_log('POS checkout failed: ' . $message);
-
-        if (stripos($message, 'Insufficient stock') !== false) {
-            $friendly = 'One of the items ran out of stock while you were paying. Adjust the cart and try again.';
-        } elseif (stripos($message, 'Duplicate entry') !== false) {
-            $friendly = 'The receipt number collided with an earlier sale. Please try again.';
-        } else {
-            $friendly = 'The sale could not be completed. No stock was changed.';
-        }
-
-        flash('error', $friendly);
-        redirect('pos.php');
     }
+
+    $total = round($total, 2);
+    $transNo = 'T-' . date('Ymd-His') . '-' . strtoupper(bin2hex(random_bytes(2)));
+
+    $transactionId = db_insert(
+        "INSERT INTO transactions
+            (trans_no, cashier_id, kiosk_order_id, subtotal, discount_amount,
+             total_amount, payment_method, trans_date, status)
+         VALUES (" . db_escape($transNo) . ', ' . (int)$user['id'] . ', NULL, '
+         . $total . ', 0.00, ' . $total . ', ' . db_escape($payment) . ", NOW(), 'completed')"
+    );
+
+    foreach ($items as $index => $item) {
+        db_query(
+            'INSERT INTO transaction_items (transaction_id, product_id, quantity, unit_price) VALUES ('
+            . $transactionId . ', ' . $item['product_id'] . ', ' . $item['quantity'] . ', '
+            . db_escape($item['unit_price']) . ')'
+        );
+
+        $stockAfter = $item['stock_before'] - $item['quantity'];
+        db_query('UPDATE products SET stock_qty = ' . $stockAfter . ' WHERE id = ' . $item['product_id']);
+
+        db_query(
+            "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+                (product_id, product_name_snapshot, change_type, quantity_change,
+                 stock_before, stock_after, reference_type, reference_id, notes)
+             VALUES (" . $item['product_id'] . ', ' . db_escape($item['name']) . ", 'sale', "
+             . (-$item['quantity']) . ', ' . $item['stock_before'] . ', ' . $stockAfter
+             . ", 'sale', " . $transactionId . ', ' . db_escape('POS sale ' . $transNo) . ')'
+        );
+    }
+
+    $receipt = [
+        'transaction_id' => $transactionId,
+        'trans_no'       => $transNo,
+        'items'          => $items,
+        'total'          => $total,
+        'payment_method' => $payment,
+        'cashier_name'   => (string)$user['full_name'],
+        'trans_date'     => date('Y-m-d H:i:s'),
+    ];
 
     // Store the receipt for the next GET (Post/Redirect/Get) and clear the cart.
     $_SESSION['pos_last_receipt'] = $receipt;
@@ -201,25 +180,19 @@ $sql = 'SELECT p.id, p.sku, p.barcode, p.name, p.price, p.stock_qty, p.min_stock
           FROM products p
           JOIN categories c ON c.id = p.category_id
          WHERE p.is_active = 1 AND p.stock_qty > 0';
-$params = [];
 
 if ($q !== '') {
-    $sql .= ' AND (p.name LIKE ? OR p.sku LIKE ? OR p.barcode LIKE ?)';
-    $like = '%' . $q . '%';
-    $params = [$like, $like, $like];
+    $like = db_escape('%' . $q . '%');
+    $sql .= ' AND (p.name LIKE ' . $like . ' OR p.sku LIKE ' . $like . ' OR p.barcode LIKE ' . $like . ')';
 }
 if ($categoryId > 0) {
-    $sql .= ' AND p.category_id = ?';
-    $params[] = $categoryId;
+    $sql .= ' AND p.category_id = ' . $categoryId;
 }
 
 $sql .= ' ORDER BY p.name ASC LIMIT 48';
 
-$stmt = $store->prepare($sql);
-$stmt->execute($params);
-$products = $stmt->fetchAll();
-
-$categories = $store->query('SELECT id, name FROM categories ORDER BY name ASC')->fetchAll();
+$products = db_rows($sql);
+$categories = db_rows('SELECT id, name FROM categories ORDER BY name ASC');
 
 $posConfig = [
     'userId'     => (int)$user['id'],
@@ -229,7 +202,7 @@ $posConfig = [
 $posConfigJson = json_encode($posConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 $page_title = 'POS terminal';
-$page_subtitle = 'Search or scan products, build the sale and take payment. Stock is deducted by database triggers.';
+$page_subtitle = 'Search or scan products, build the sale and take payment. Stock and audit rows are updated when a sale is completed.';
 $active_nav = 'pos';
 $page_actions = '<a class="btn btn-secondary" href="' . e(base_url('counter/queue.php')) . '">Kiosk queue</a>';
 
@@ -397,7 +370,6 @@ require __DIR__ . '/includes/layout/header.php';
         <div class="pos-cart-items" id="posCartItems"></div>
 
         <form method="post" action="<?= e(base_url('pos.php')) ?>" id="posCheckoutForm">
-            <?= csrf_field() ?>
             <input type="hidden" name="action" value="checkout">
             <input type="hidden" name="items" id="posItemsInput" value="[]">
 

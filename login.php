@@ -3,8 +3,7 @@
  * Employee login page.
  *
  * Uses auth_attempt() from includes/auth.php, which:
- *   - rate-limits failed attempts per username + IP (user_login_logs)
- *   - rehashes the password when PHP's default algorithm changes
+ *   - checks the username and password with password_verify()
  *   - stamps users.last_login_at
  *   - writes a `login` / `failed_login` row to pos_analytics_logs_db
  *   - never reveals whether a username exists
@@ -20,30 +19,22 @@ $username = '';
 $error = '';
 
 if (is_post()) {
-    if (!verify_csrf()) {
-        $error = 'Your session expired. Please try again.';
-    } else {
-        $username = input_string($_POST, 'username');
-        $password = (string)($_POST['password'] ?? '');
+    $username = input_string($_POST, 'username');
+    $password = (string)($_POST['password'] ?? '');
 
-        try {
-            $result = auth_attempt($username, $password);
+    try {
+        $result = auth_attempt($username, $password);
 
-            if ($result['ok']) {
-                $name = (string)($result['user']['full_name'] ?? $username);
-                flash('success', 'Welcome back, ' . $name . '.');
-                redirect('index.php');
-            }
-
-            $error = (string)$result['error'];
-
-            if (($result['retry_after'] ?? 0) > 0) {
-                header('Retry-After: ' . (int)$result['retry_after']);
-            }
-        } catch (Throwable $e) {
-            $error = 'Sign-in is temporarily unavailable. Check config/config.php and make sure '
-                   . 'both SQL schemas are imported.';
+        if ($result['ok']) {
+            $name = (string)($result['user']['full_name'] ?? $username);
+            flash('success', 'Welcome back, ' . $name . '.');
+            redirect('index.php');
         }
+
+        $error = (string)$result['error'];
+    } catch (Throwable $e) {
+        $error = 'Sign-in is temporarily unavailable. Check config/config.php and make sure '
+               . 'both SQL schemas are imported.';
     }
 }
 
@@ -73,8 +64,6 @@ require __DIR__ . '/includes/layout/header.php';
         <?php endif; ?>
 
         <form method="post" action="<?= e(base_url('login.php')) ?>" autocomplete="on">
-            <?= csrf_field() ?>
-
             <div class="form-group">
                 <label class="form-label" for="username">Username</label>
                 <input class="form-control" type="text" id="username" name="username"
@@ -94,11 +83,6 @@ require __DIR__ . '/includes/layout/header.php';
         <a class="btn btn-secondary btn-block auth-kiosk-link" href="<?= e(base_url('kiosk.php')) ?>">
             Open customer kiosk
         </a>
-
-        <div class="auth-demo">
-            <strong>Demo accounts</strong> (password <code>admin123</code>):<br>
-            <code>admin</code> · <code>manager1</code> · <code>cashier1</code>
-        </div>
     </section>
 </div>
 <?php require __DIR__ . '/includes/layout/footer.php'; ?>

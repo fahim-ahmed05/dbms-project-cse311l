@@ -1,0 +1,46 @@
+digraph Architecture {
+  rankdir=LR;
+  graph [fontname="Arial", fontsize=11, bgcolor="white", pad="0.25", nodesep="0.38", ranksep="0.6", compound=true];
+  node  [shape=box, style="filled", fontname="Arial", fontsize=11, penwidth=1.1, margin="0.16,0.09"];
+  edge  [fontname="Arial", fontsize=9.5, color="#555555", fontcolor="#333333", arrowsize=0.7];
+
+  subgraph cluster_clients {
+    label="Browser (HTML / CSS / JavaScript)";
+    fontsize=11; fontcolor="#333333"; color="#999999"; style=dashed;
+    kiosk   [label="Public kiosk\nkiosk.php + assets/js/kiosk.js\nanonymous kiosk cookie", fillcolor="#f2f2f2", color="#666666"];
+    counter [label="Cashier workspace\npos.php - counter/queue.php\ncounter/process.php", fillcolor="#f2f2f2", color="#666666"];
+    mgmt    [label="Manager / Admin workspace\nindex.php - inventory/*.php\nreports/sales.php - logs/*.php - admin/*.php", fillcolor="#f2f2f2", color="#666666"];
+  }
+
+  subgraph cluster_app {
+    label="PHP application (no framework)";
+    fontsize=11; fontcolor="#333333"; color="#999999"; style=dashed;
+    boot    [label="includes/bootstrap.php\nhelpers.php - db.php - auth.php\nsession_start()", fillcolor="#ffffff", color="#666666"];
+    auth    [label="includes/auth.php\npassword_verify()\nrequire_role() - login log", fillcolor="#ffffff", color="#666666"];
+    kapi    [label="kiosk_api.php (JSON)\nincludes/kiosk.php\ncart priced from products table", fillcolor="#ffffff", color="#666666"];
+    mods    [label="inventory CRUD - restock\nreports - logs - admin users\ncounter/process.php - pos.php", fillcolor="#ffffff", color="#666666"];
+  }
+
+  subgraph cluster_db {
+    label="One MariaDB server, InnoDB, two databases";
+    fontsize=11; fontcolor="#333333"; color="#999999"; style=dashed;
+    store [label="pos_store_db (live data)\n9 tables\nprimary keys - foreign keys - unique keys\nusers - products - kiosk orders - sales", fillcolor="#f2f2f2", color="#666666"];
+    logs  [label="pos_analytics_logs_db (history)\n3 tables\nstock_audit_logs\nuser_login_logs\ndaily_sales_archival", fillcolor="#f2f2f2", color="#666666"];
+  }
+
+  kiosk   -> boot [label="HTTP + AJAX\nonly product_id / quantity"];
+  counter -> boot [label="HTTP form POST"];
+  mgmt    -> boot [label="HTTP form POST"];
+
+  boot -> auth;
+  boot -> kapi;
+  boot -> mods;
+
+  auth -> store [label="db_store() - mysqli\nSELECT / UPDATE users"];
+  auth -> logs  [label="db_logs() - mysqli\nINSERT login / failed_login / logout"];
+
+  kapi -> store [label="SELECT products\nINSERT kiosk_orders / items\nUPDATE status on submit"];
+
+  mods -> store [label="SELECT / INSERT / UPDATE\nsale rows - stock_qty\nkiosk order status"];
+  mods -> logs  [label="INSERT stock_audit_logs\nSELECT logs\nINSERT or UPDATE archive"];
+}

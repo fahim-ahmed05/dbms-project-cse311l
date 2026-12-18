@@ -1441,20 +1441,6 @@ select.form-control {
     margin-top: 10px;
 }
 
-.auth-demo {
-    margin-top: 20px;
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.auth-demo strong {
-    color: var(--text-2);
-}
-
 /* ---------------------------------------------------------------------
    Responsive
    --------------------------------------------------------------------- */

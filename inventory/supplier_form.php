@@ -6,7 +6,6 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $isEdit = $id > 0;
 $errors = [];
@@ -21,10 +20,8 @@ $values = [
 ];
 
 if ($isEdit) {
-    $stmt = $store->prepare('SELECT id, company_name, contact_person, phone, email, address FROM suppliers WHERE id = ? LIMIT 1');
-    $stmt->execute([$id]);
-    $existing = $stmt->fetch();
-    if (!$existing) {
+    $existing = db_row('SELECT id, company_name, contact_person, phone, email, address FROM suppliers WHERE id = ' . $id . ' LIMIT 1');
+    if ($existing === null) {
         flash('error', 'Supplier not found.');
         redirect('inventory/suppliers.php');
     }
@@ -34,8 +31,6 @@ if ($isEdit) {
 }
 
 if (is_post()) {
-    require_csrf();
-
     $values['company_name']   = input_string($_POST, 'company_name');
     $values['contact_person'] = input_string($_POST, 'contact_person');
     $values['phone']          = input_string($_POST, 'phone');
@@ -59,35 +54,30 @@ if (is_post()) {
     }
 
     if (!$errors) {
-        try {
-            $params = [
-                $values['company_name'],
-                $values['contact_person'] !== '' ? $values['contact_person'] : null,
-                $values['phone'],
-                $values['email'] !== '' ? $values['email'] : null,
-                $values['address'] !== '' ? $values['address'] : null,
-            ];
-            if ($isEdit) {
-                $params[] = $id;
-                $stmt = $store->prepare(
-                    'UPDATE suppliers
-                        SET company_name = ?, contact_person = ?, phone = ?, email = ?, address = ?
-                      WHERE id = ?'
-                );
-                $stmt->execute($params);
-                flash('success', 'Supplier "' . $values['company_name'] . '" updated.');
-            } else {
-                $stmt = $store->prepare(
-                    'INSERT INTO suppliers (company_name, contact_person, phone, email, address)
-                     VALUES (?, ?, ?, ?, ?)'
-                );
-                $stmt->execute($params);
-                flash('success', 'Supplier "' . $values['company_name'] . '" added.');
-            }
-            redirect('inventory/suppliers.php');
-        } catch (PDOException $e) {
-            $errors['general'] = 'Could not save the supplier. Please try again.';
+        $contactSql  = $values['contact_person'] !== '' ? db_escape($values['contact_person']) : 'NULL';
+        $emailSql    = $values['email'] !== '' ? db_escape($values['email']) : 'NULL';
+        $addressSql  = $values['address'] !== '' ? db_escape($values['address']) : 'NULL';
+
+        if ($isEdit) {
+            db_query(
+                'UPDATE suppliers
+                    SET company_name = ' . db_escape($values['company_name'])
+                . ', contact_person = ' . $contactSql
+                . ', phone = ' . db_escape($values['phone'])
+                . ', email = ' . $emailSql
+                . ', address = ' . $addressSql
+                . ' WHERE id = ' . $id
+            );
+            flash('success', 'Supplier "' . $values['company_name'] . '" updated.');
+        } else {
+            db_query(
+                'INSERT INTO suppliers (company_name, contact_person, phone, email, address)
+                 VALUES (' . db_escape($values['company_name']) . ', ' . $contactSql . ', '
+                . db_escape($values['phone']) . ', ' . $emailSql . ', ' . $addressSql . ')'
+            );
+            flash('success', 'Supplier "' . $values['company_name'] . '" added.');
         }
+        redirect('inventory/suppliers.php');
     }
 }
 
@@ -105,7 +95,6 @@ require __DIR__ . '/../includes/layout/header.php';
     <?php endif; ?>
 
     <form method="post" action="<?= e(base_url('inventory/supplier_form.php' . ($isEdit ? '?id=' . $id : ''))) ?>" novalidate>
-        <?= csrf_field() ?>
         <?php if ($isEdit): ?>
             <input type="hidden" name="id" value="<?= (int)$id ?>">
         <?php endif; ?>

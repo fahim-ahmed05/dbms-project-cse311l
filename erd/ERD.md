@@ -52,7 +52,7 @@ Double lines appear on the entity side of eight relationships:
 | [`generate_schema_diagram.py`](generate_schema_diagram.py) | Generates the `.dot` from the table definitions |
 
 Each table box lists its columns with PK underlined, `UQ` for unique, `FK` for
-foreign key and `GEN` for the generated `line_total` column. Tables are grouped
+foreign key. Tables are grouped
 into clusters for the two databases. The same information in text form is in
 [`../SCHEMA.md`](../SCHEMA.md).
 
@@ -94,7 +94,7 @@ if a relationship name changes.
 - **KIOSK_SESSIONS → KIOSK_ORDERS** — a kiosk session may create several orders over time (e.g. after a cancelled order).
 - **KIOSK_ORDERS → KIOSK_ORDER_ITEMS → PRODUCTS** — the cart. These rows carry **no stock effect**.
 - **KIOSK_ORDERS → TRANSACTIONS** — optional (0..1). A direct cashier sale has no kiosk order; a confirmed kiosk order has exactly one transaction.
-- **TRANSACTIONS → TRANSACTION_ITEMS → PRODUCTS** — the actual sale. Inserting a `TRANSACTION_ITEMS` row is what triggers stock deduction and the audit record.
+- **TRANSACTIONS → TRANSACTION_ITEMS → PRODUCTS** — the actual sale. When a sale is saved, the PHP page inserts the `TRANSACTION_ITEMS` rows, updates `PRODUCTS.stock_qty` and writes the audit rows.
 - **USERS → TRANSACTIONS** — every sale records the cashier who handled it. **USERS → KIOSK_ORDERS** — the cashier who confirmed a kiosk order (nullable until confirmed).
-- `line_total` is a **generated column** (`quantity * unit_price`), not application input.
+- `line_total` is not stored in the table; reports calculate `quantity * unit_price` in the `SELECT`. Table definitions are in `sql/pos_store_db.sql` and `SCHEMA.md`.
 - Audit tables are **append-only** and have no FK constraints, so old audit history is never broken by changes in the operational database.

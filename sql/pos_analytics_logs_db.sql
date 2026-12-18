@@ -1,8 +1,6 @@
 -- =====================================================================
 -- pos_analytics_logs_db
--- Historical audit trails, security events and pre-calculated reports.
--- Import this file FIRST (the triggers in pos_store_db reference
--- stock_audit_logs below by fully-qualified name).
+-- Log tables and saved daily reports. Import this file first.
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS pos_analytics_logs_db
@@ -16,44 +14,39 @@ DROP TABLE IF EXISTS stock_audit_logs;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
--- Append-only log of every physical stock change.
--- product_id is intentionally NOT a cross-database foreign key: the two
--- databases are decoupled, so a snapshot of the name is stored as well.
+-- Log of stock changes. product_id has no foreign key because the two
+-- databases are separate. The product name is saved with each row.
+-- change_type: sale, void, restock, manual_adjustment, wastage
 -- ---------------------------------------------------------------------
 CREATE TABLE stock_audit_logs (
   id                    INT AUTO_INCREMENT PRIMARY KEY,
-  product_id            INT             NOT NULL,
-  product_name_snapshot VARCHAR(150)    NOT NULL,
-  change_type           ENUM('sale','void','restock','manual_adjustment','wastage') NOT NULL,
-  quantity_change       INT             NOT NULL COMMENT 'signed: negative = stock out, positive = stock in',
-  stock_before          INT             NOT NULL,
-  stock_after           INT             NOT NULL,
-  reference_type        VARCHAR(30)     DEFAULT NULL COMMENT 'sale, void, restock, manual, ...',
-  reference_id          INT             DEFAULT NULL COMMENT 'transaction id or other source id',
-  notes                 VARCHAR(255)    DEFAULT NULL,
-  created_at            DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_stock_audit_product (product_id),
-  INDEX idx_stock_audit_created (created_at),
-  INDEX idx_stock_audit_reference (reference_type, reference_id)
+  product_id            INT          NOT NULL,
+  product_name_snapshot VARCHAR(150) NOT NULL,
+  change_type           VARCHAR(30)  NOT NULL,
+  quantity_change       INT          NOT NULL,
+  stock_before          INT          NOT NULL,
+  stock_after           INT          NOT NULL,
+  reference_type        VARCHAR(30)  DEFAULT NULL,
+  reference_id          INT          DEFAULT NULL,
+  notes                 VARCHAR(255) DEFAULT NULL,
+  created_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Authentication / security events.
+-- Login events. event_type: login, failed_login, logout
 -- ---------------------------------------------------------------------
 CREATE TABLE user_login_logs (
   id           INT AUTO_INCREMENT PRIMARY KEY,
   user_id      INT          DEFAULT NULL,
   username     VARCHAR(50)  NOT NULL,
-  event_type   ENUM('login','failed_login','logout') NOT NULL,
+  event_type   VARCHAR(30)  NOT NULL,
   ip_address   VARCHAR(45)  DEFAULT NULL,
   user_agent   VARCHAR(255) DEFAULT NULL,
-  event_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_login_user (user_id),
-  INDEX idx_login_event_at (event_at)
+  event_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- End-of-day summary reports (populated by sp_archive_daily_sales).
+-- One saved summary row per day, written by reports/sales.php.
 -- ---------------------------------------------------------------------
 CREATE TABLE daily_sales_archival (
   id                  INT AUTO_INCREMENT PRIMARY KEY,

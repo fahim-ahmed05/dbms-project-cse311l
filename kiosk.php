@@ -4,9 +4,10 @@
  *
  * Owner: Ariful Anam Afridi.
  *
- * Reads ONLY `vw_kiosk_catalog` (no cost price, no supplier, no employee data)
- * and stores the cart through includes/kiosk.php. No login is required: the
- * kiosk is identified by an anonymous `kiosk_sessions.session_token`.
+ * Reads only the catalog columns that are safe to show in public: no cost
+ * price, no supplier, no employee data. Cart handling lives in
+ * includes/kiosk.php. No login is required: the kiosk is identified by an
+ * anonymous kiosk_sessions.session_token.
  */
 
 require_once __DIR__ . '/includes/bootstrap.php';
@@ -35,15 +36,19 @@ try {
     $items = $order !== null ? kiosk_cart_items((int)$order['id']) : [];
     $initial = kiosk_cart_payload($order, $items, $session);
 
-    $catalog = db_store()->query(
-        'SELECT id, sku, name, description, price, category_name
-           FROM vw_kiosk_catalog
-          ORDER BY category_name ASC, name ASC'
-    )->fetchAll();
+    $catalog = db_rows(
+        'SELECT p.id, p.sku, p.name, p.description, p.price, c.name AS category_name
+           FROM products p
+           JOIN categories c ON c.id = p.category_id
+          WHERE p.is_active = 1 AND p.stock_qty > 0
+          ORDER BY c.name ASC, p.name ASC'
+    );
 
-    $categories = db_store()->query(
-        'SELECT DISTINCT category_name FROM vw_kiosk_catalog ORDER BY category_name ASC'
-    )->fetchAll(PDO::FETCH_COLUMN);
+    $categories = [];
+    foreach ($catalog as $product) {
+        $categories[$product['category_name']] = $product['category_name'];
+    }
+    $categories = array_values($categories);
 } catch (Throwable $e) {
     error_log('Kiosk page failure: ' . $e->getMessage());
     $fatalError = 'The kiosk cannot reach the store right now. Please ask a staff member for help.';
@@ -51,7 +56,6 @@ try {
 
 $clientConfig = [
     'api'        => base_url('kiosk_api.php'),
-    'csrf'       => csrf_token(),
     'kioskToken' => $session['session_token'] ?? '',
     'initial'    => $initial,
 ];

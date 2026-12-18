@@ -1,20 +1,18 @@
 <?php
 /**
  * Inventory — add / edit product.
- * Stock is only editable as "opening stock" on creation; subsequent stock
- * changes must go through restock.php so the database audit trigger runs.
+ * Stock is only editable as "opening stock" on creation; later stock changes go\n * through restock.php so every movement is written to the audit log.
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_role(['manager', 'admin']);
 
-$store = db_store();
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $isEdit = $id > 0;
 $errors = [];
 
-$categories = $store->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
-$suppliers = $store->query('SELECT id, company_name FROM suppliers ORDER BY company_name')->fetchAll();
+$categories = db_rows('SELECT id, name FROM categories ORDER BY name');
+$suppliers = db_rows('SELECT id, company_name FROM suppliers ORDER BY company_name');
 
 $values = [
     'id'              => $id,
@@ -33,10 +31,8 @@ $values = [
 ];
 
 if ($isEdit) {
-    $stmt = $store->prepare('SELECT * FROM products WHERE id = ? LIMIT 1');
-    $stmt->execute([$id]);
-    $existing = $stmt->fetch();
-    if (!$existing) {
+    $existing = db_row('SELECT * FROM products WHERE id = ' . $id . ' LIMIT 1');
+    if ($existing === null) {
         flash('error', 'Product not found.');
         redirect('inventory/products.php');
     }
@@ -60,8 +56,6 @@ if ($isEdit) {
 }
 
 if (is_post()) {
-    require_csrf();
-
     $values['name']            = input_string($_POST, 'name');
     $values['sku']             = input_string($_POST, 'sku');
     $values['barcode']         = input_string($_POST, 'barcode');
@@ -114,73 +108,89 @@ if (is_post()) {
     }
 
     if (!$errors) {
-        try {
-            if ($isEdit) {
-                $stmt = $store->prepare(
-                    'UPDATE products
-                        SET name = ?, sku = ?, barcode = ?, description = ?, category_id = ?,
-                            supplier_id = ?, price = ?, cost_price = ?, min_stock_alert = ?, is_active = ?
-                      WHERE id = ?'
-                );
-                $stmt->execute([
-                    $values['name'],
-                    $values['sku'],
-                    $values['barcode'] !== '' ? $values['barcode'] : null,
-                    $values['description'] !== '' ? $values['description'] : null,
-                    $values['category_id'],
-                    $values['supplier_id'] > 0 ? $values['supplier_id'] : null,
-                    $values['price'],
-                    $values['cost_price'],
-                    (int)$values['min_stock_alert'],
-                    (int)$values['is_active'],
-                    $id,
-                ]);
-                flash('success', 'Product "' . $values['name'] . '" updated. Stock changes are made from Restock & adjust.');
-                redirect('inventory/products.php');
-            } else {
-                $store->beginTransaction();
-                $stmt = $store->prepare(
-                    'INSERT INTO products
-                        (sku, barcode, name, description, category_id, supplier_id,
-                         price, cost_price, stock_qty, min_stock_alert, is_active)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)'
-                );
-                $stmt->execute([
-                    $values['sku'],
-                    $values['barcode'] !== '' ? $values['barcode'] : null,
-                    $values['name'],
-                    $values['description'] !== '' ? $values['description'] : null,
-                    $values['category_id'],
-                    $values['supplier_id'] > 0 ? $values['supplier_id'] : null,
-                    $values['price'],
-                    $values['cost_price'],
-                    (int)$values['min_stock_alert'],
-                    (int)$values['is_active'],
-                ]);
-                $newId = (int)$store->lastInsertId();
+        $barcodeSql = $values['barcode'] !== '' ? db_escape($values['barcode']) : 'NULL';
+        $supplierSql = $values['supplier_id'] > 0 ? (string)(int)$values['supplier_id'] : 'NULL';
+        $descriptionSql = $values['description'] !== '' ? db_escape($values['description']) : 'NULL';
 
-                $opening = (int)$values['stock_qty'];
-                if ($opening > 0) {
-                    // Fires trg_products_au so opening stock is audit-logged as restock.
-                    $store->prepare('UPDATE products SET stock_qty = ? WHERE id = ?')
-                          ->execute([$opening, $newId]);
-                }
-                $store->commit();
+        // SKU and barcode must be unique.
+        $duplicate = db_row(
+            'SELECT id FROM products
+              WHERE sku = ' . db_escape($values['sku'])
+            . ($isEdit ? ' AND id <> ' . $id : '')
+            . ' LIMIT 1'
+        );
 
-                flash('success', 'Product "' . $values['name'] . '" created'
-                    . ($opening > 0 ? ' with opening stock of ' . $opening . '.' : '.'));
-                redirect('inventory/products.php');
-            }
-        } catch (PDOException $e) {
-            if ($store->inTransaction()) {
-                $store->rollBack();
-            }
-            if ((string)$e->getCode() === '23000') {
-                $errors['general'] = 'That SKU or barcode is already used by another product.';
-            } else {
-                $errors['general'] = 'Could not save the product. Please check the values and try again.';
+        if ($duplicate !== null) {
+            $errors['sku'] = 'That SKU is already used by another product.';
+        } elseif ($values['barcode'] !== '') {
+            $duplicate = db_row(
+                'SELECT id FROM products
+                  WHERE barcode = ' . db_escape($values['barcode'])
+                . ($isEdit ? ' AND id <> ' . $id : '')
+                . ' LIMIT 1'
+            );
+
+            if ($duplicate !== null) {
+                $errors['barcode'] = 'That barcode is already used by another product.';
             }
         }
+    }
+
+    if (!$errors) {
+        if ($isEdit) {
+            db_query(
+                'UPDATE products
+                    SET name = ' . db_escape($values['name'])
+                . ', sku = ' . db_escape($values['sku'])
+                . ', barcode = ' . $barcodeSql
+                . ', description = ' . $descriptionSql
+                . ', category_id = ' . (int)$values['category_id']
+                . ', supplier_id = ' . $supplierSql
+                . ', price = ' . (float)$values['price']
+                . ', cost_price = ' . (float)$values['cost_price']
+                . ', min_stock_alert = ' . (int)$values['min_stock_alert']
+                . ', is_active = ' . (int)$values['is_active']
+                . ' WHERE id = ' . $id
+            );
+
+            flash('success', 'Product "' . $values['name'] . '" updated. Stock changes are made from Restock & adjust.');
+            redirect('inventory/products.php');
+        }
+
+        $newId = db_insert(
+            'INSERT INTO products
+                (sku, barcode, name, description, category_id, supplier_id,
+                 price, cost_price, stock_qty, min_stock_alert, is_active)
+             VALUES ('
+            . db_escape($values['sku']) . ', '
+            . $barcodeSql . ', '
+            . db_escape($values['name']) . ', '
+            . $descriptionSql . ', '
+            . (int)$values['category_id'] . ', '
+            . $supplierSql . ', '
+            . (float)$values['price'] . ', '
+            . (float)$values['cost_price'] . ', '
+            . (int)$values['stock_qty'] . ', '
+            . (int)$values['min_stock_alert'] . ', '
+            . (int)$values['is_active'] . ')'
+        );
+
+        $opening = (int)$values['stock_qty'];
+        if ($opening > 0) {
+            // Record the opening stock in the audit log as a restock.
+            db_query(
+                "INSERT INTO pos_analytics_logs_db.stock_audit_logs
+                    (product_id, product_name_snapshot, change_type, quantity_change,
+                     stock_before, stock_after, reference_type, reference_id, notes)
+                 VALUES (" . $newId . ', ' . db_escape($values['name']) . ", 'restock', "
+                 . $opening . ', 0, ' . $opening . ", 'product', " . $newId . ', '
+                 . db_escape('Opening stock') . ')'
+            );
+        }
+
+        flash('success', 'Product "' . $values['name'] . '" created'
+            . ($opening > 0 ? ' with opening stock of ' . $opening . '.' : '.'));
+        redirect('inventory/products.php');
     }
 }
 
@@ -198,7 +208,6 @@ require __DIR__ . '/../includes/layout/header.php';
     <?php endif; ?>
 
     <form method="post" action="<?= e(base_url('inventory/product_form.php' . ($isEdit ? '?id=' . $id : ''))) ?>" novalidate>
-        <?= csrf_field() ?>
         <?php if ($isEdit): ?>
             <input type="hidden" name="id" value="<?= (int)$id ?>">
         <?php endif; ?>
