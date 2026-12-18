@@ -21,12 +21,13 @@
 
   <div class="label">Submitted by</div>
   <div class="members">
-    <div>Fahim Ahmed</div>
-    <div>Ariful Anam Afridi</div>
-    <div>Jubaer Alam</div>
+    <div>Fahim Ahmed &mdash; 2031482642</div>
+    <div>Ariful Anam Afridi &mdash; 2222859043</div>
+    <div>Jubaer Alam &mdash; 2321267642</div>
   </div>
 
   <div class="label">Submitted to</div>
+  <div>Zobaer Ahammod Zamil</div>
   <div>Course Instructor, CSE311.6L</div>
 
   <div class="date">18 December 2026</div>
@@ -69,16 +70,16 @@
   <p class="lvl2">4.11 Testing <span class="pnum">55</span></p>
   <p class="lvl2">4.12 Limitations <span class="pnum">56</span></p>
 
-  <p class="lvl1">5. Team Contributions, Conclusion and Future Work <span class="pnum">58</span></p>
-  <p class="lvl2">5.1 Contribution of each member <span class="pnum">58</span></p>
-  <p class="lvl2">5.2 Conclusion <span class="pnum">58</span></p>
-  <p class="lvl2">5.3 Future work <span class="pnum">58</span></p>
+  <p class="lvl1">5. Team Contributions, Conclusion and Future Work <span class="pnum">57</span></p>
+  <p class="lvl2">5.1 Contribution of each member <span class="pnum">57</span></p>
+  <p class="lvl2">5.2 Conclusion <span class="pnum">57</span></p>
+  <p class="lvl2">5.3 Future work <span class="pnum">57</span></p>
 
-  <p class="lvl1">References <span class="pnum">60</span></p>
+  <p class="lvl1">References <span class="pnum">59</span></p>
 
-  <p class="lvl1">Appendix A: Database Import Instructions <span class="pnum">61</span></p>
-  <p class="lvl1">Appendix B: Project File List <span class="pnum">62</span></p>
-  <p class="lvl1">Appendix C: Demo Run Data <span class="pnum">63</span></p>
+  <p class="lvl1">Appendix A: Database Import Instructions <span class="pnum">60</span></p>
+  <p class="lvl1">Appendix B: Project File List <span class="pnum">61</span></p>
+  <p class="lvl1">Appendix C: Demo Run Data <span class="pnum">62</span></p>
 </div>
 
 <!-- ================= 1. INTRODUCTION ================= -->
@@ -1557,26 +1558,8 @@ SELECT 'procedures', COUNT(*)
 
 <h2>4.11 Testing</h2>
 <p>
-Testing was done in two ways. The main flows were tested by hand in the browser, taking
-a screenshot at each important step, and the small helpers were tested with three PHP
-scripts that run from the command line. The scripts print one line per check and a final
-pass count.
-</p>
-
-<table>
-  <thead>
-    <tr><th style="width:32%">Test script</th><th style="width:16%">Checks</th><th>What it covers</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><code>tests/auth_db_tests.php</code></td><td>41</td><td>Both connections, the twelve tables, escaping, password hashing and login, role checks, the log rows.</td></tr>
-    <tr><td><code>tests/http_security_tests.php</code></td><td>8</td><td>Pages refuse a signed-out visitor, a cashier cannot open a manager page, the kiosk endpoint rejects a bad action.</td></tr>
-    <tr><td><code>tests/pos_flow_tests.php</code></td><td>55</td><td>Kiosk cart add, update, remove, submit; stock unchanged by the cart; counter confirmation; stock deduction and audit rows; POS sale.</td></tr>
-  </tbody>
-</table>
-
-<p>
-All three scripts pass. The database checks were run against the freshly imported schema,
-so the counts in the tests match the seed data.
+The main flows were tested by hand in the browser. For each flow we kept the expected
+result and took a screenshot at each important step. The results are listed below.
 </p>
 
 <table>
@@ -1601,18 +1584,14 @@ so the counts in the tests match the seed data.
 
 <p>
 The detailed steps are written in <code>docs/TESTING.md</code>,
-<code>docs/TESTING_AUTH.md</code> and <code>docs/TESTING_POS.md</code>. To run the
-scripts from the project folder:
+<code>docs/TESTING_AUTH.md</code> and <code>docs/TESTING_POS.md</code>.
 </p>
-
-<pre><code>php tests/auth_db_tests.php
-php tests/http_security_tests.php
-php tests/pos_flow_tests.php</code></pre>
 
 <h2>4.12 Limitations</h2>
 <p>
-The project is deliberately limited to the topics covered by the lab manuals. The
-following limitations are known and accepted.
+Because of time constraints, and because one of our teammates dropped out at the very end
+of the project and his work had to be distributed among the rest of us, we had to limit
+ourselves to the essential features. The following limitations are known and accepted.
 </p>
 <ol>
   <li>
@@ -1672,14 +1651,13 @@ following limitations are known and accepted.
       <td>Designed the twelve tables and the two-database layout. Wrote
       <code>includes/db.php</code>, <code>includes/auth.php</code> and
       <code>includes/helpers.php</code>, the login and logout pages, the dashboard and the
-      two staff account pages. Wrote the setup and start scripts and the authentication
-      tests.</td>
+      two staff account pages. Wrote the setup and start scripts.</td>
     </tr>
     <tr>
       <td>Ariful Anam Afridi</td>
       <td>Wrote the kiosk page and the kiosk cart helpers, the kiosk AJAX endpoint and its
       JavaScript, the counter queue with its auto refresh, the sale confirmation page and
-      the POS terminal. Wrote the POS flow tests.</td>
+      the POS terminal.</td>
     </tr>
     <tr>
       <td>Jubaer Alam</td>
@@ -1701,8 +1679,8 @@ PHP with HTML, CSS and JavaScript.
 The most important part of the design is the separation between a kiosk order and a sale.
 A customer can build a cart at the kiosk and send it to the counter, and the stock is not
 touched. Only when a cashier confirms the payment does the system create the sale, reduce
-the stock and write the audit rows. This rule was tested directly and is checked by the
-test script, so the shop can never lose stock to an abandoned cart.
+the stock and write the audit rows. This rule was tested directly, so the shop can never lose
+stock to an abandoned cart.
 </p>
 <p>
 The second part is the audit trail. Every stock change is written to a second database
@@ -1839,7 +1817,6 @@ sign in as <code>admin</code>.
     <tr><td><code>sql/pos_analytics_logs_db.sql</code></td><td>Three log and report tables.</td></tr>
     <tr><td><code>sql/pos_store_db.sql</code></td><td>Nine operational tables.</td></tr>
     <tr><td><code>sql/seed_data.sql</code></td><td>Demo data: 5 categories, 3 suppliers, 15 products, 3 users.</td></tr>
-    <tr><td><code>tests/</code></td><td>The three test scripts.</td></tr>
     <tr><td><code>docs/</code></td><td>User guide and testing documents.</td></tr>
     <tr><td><code>erd/</code></td><td>ER diagram source and the schema diagram generator.</td></tr>
     <tr><td><code>setup.cmd</code>, <code>start.cmd</code></td><td>One time setup and the daily start script.</td></tr>

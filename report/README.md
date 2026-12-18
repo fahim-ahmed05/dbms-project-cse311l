@@ -1,6 +1,6 @@
 # CSE311.6L Group 06 - Project Report
 
-**Deliverable:** `CSE311L_Group06_Project_Report.pdf` (64 pages, A4, plain student report).
+**Deliverable:** `CSE311L_Group06_Project_Report.pdf` (63 pages, A4, plain student report).
 
 | File | Purpose |
 | --- | --- |
@@ -24,6 +24,6 @@ Appendices cover the database import, the project file list and the demo run dat
 
 ## Regenerating the PDF
 
-Open `CSE311L_Group06_Project_Report.html` in Chrome and print to PDF with A4, background graphics enabled and margins around 11/15/13/13 mm. The PDF uses a footer with page numbers (`Page X of 64`). If text edits change the page count, update the right-aligned page numbers in the table of contents.
+Open `CSE311L_Group06_Project_Report.html` in Chrome and print to PDF with A4, background graphics enabled and margins around 11/15/13/13 mm. The PDF uses a footer with page numbers (`Page X of 63`). If text edits change the page count, update the right-aligned page numbers in the table of contents.
 
 The screenshots were captured during one demo run on a freshly imported `sql/seed_data.sql` using the seeded staff accounts (`admin`/Imrul Kader, `cashier1`/Rakib Hossain, `manager1`/Bashar Islam, test password `admin123`). The sequence is summarised in Appendix C.
