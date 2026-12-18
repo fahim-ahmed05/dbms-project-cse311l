@@ -7,7 +7,7 @@
 ## Group Members
 
 1. `Fahim Ahmed (2031482642)`
-2. `Ariful Anam Afridi (2222859043)`
+2. `Ariful Anam Afridi (2222859042)`
 3. `Jubaer Alam (2321267642)`
 
 ## Project Idea
